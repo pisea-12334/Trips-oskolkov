@@ -70,7 +70,7 @@ claude-share{--claude-background:#14505a;--claude-color:#eafff6;--claude-radius:
 <div id="pan" hidden></div>
 <script src="three.min.js"></script>
 <script src="peerjs.min.js"></script>
-<script src="net.js?v=4"></script>
+<script src="net.js?v=5"></script>
 <script>{
 // ---------- Данные: классы, скиллы, предметы, острова ----------
 const SRV=window.SRV||null; // есть только в версии со своим сервером
@@ -80,7 +80,7 @@ const num=(v,d=0,a=-1e9,b=1e9)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):d;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const VER=4, seeded=(s,f)=>{const o=Math.random;Math.random=rng(s);try{return f()}finally{Math.random=o}};
+const VER=5, seeded=(s,f)=>{const o=Math.random;Math.random=rng(s);try{return f()}finally{Math.random=o}};
 const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,14)||'Странник';
 
 const CK=['pal','war','mag','sum'];
@@ -484,8 +484,8 @@ const Net={room:null,id:'me',code:null,rank:0,tick:0,ps:new Map(),log:[],seq:0,o
   this.room.presence({g}).catch(()=>{})},
  quit(){this.code=null;this.log=[];this.room&&this.room.presence({g:null}).catch(()=>{});for(const p of this.ps.values()){if(p.rig){scene.remove(p.rig.root);p.rig=null}for(const s of p.sums)scene.remove(s.rig.root);p.sums=[]}}};
 // Плавное движение: показываю чужих на 0,1 с позже и веду их по записанному пути, без рывков
-function track(o,ms,x,z,d,src){const t=performance.now(),off=t-ms;if(src.off===undefined||Math.abs(off-src.off)>3000)src.off=off;else src.off=off<src.off?off:src.off+Math.min(4,(off-src.off)*.02);const b=o.tr||(o.tr=[]);if(b.length&&ms<=b[b.length-1][0])return;b.push([ms,x,z,d]);if(b.length>24)b.shift()}
-function follow(o,src){const b=o.tr;if(!b||!b.length)return null;const t=performance.now()-src.off-110;while(b.length>2&&b[1][0]<=t)b.shift();const a=b[0],c=b[1];if(!c||t<=a[0])return{x:a[1],z:a[2],d:a[3],v:0};const k=Math.min(1+120/(c[0]-a[0]),(t-a[0])/(c[0]-a[0])),far=Math.hypot(c[1]-a[1],c[2]-a[2])>6;return far?{x:c[1],z:c[2],d:c[3],v:0}:{x:lerp(a[1],c[1],k),z:lerp(a[2],c[2],k),d:turn(a[3],c[3],Math.min(1,k)),v:k<=1?Math.hypot(c[1]-a[1],c[2]-a[2])/(c[0]-a[0])*1000:0}}
+function track(o,ms,x,z,d,src){const t=performance.now(),off=t-ms;if(src.off===undefined||Math.abs(off-src.off)>3000)src.off=off;else src.off=off<src.off?off:src.off+Math.min(4,(off-src.off)*.02);const b=o.tr||(o.tr=[]);if(b.length&&ms<=b[b.length-1][0])return;if(o===src){const iv=Math.min(600,t-(src.la||t));src.la=t;src.iv=src.iv===undefined?50:src.iv*.93+iv*.07;src.jt=(src.jt||0)*.96+Math.min(300,Math.abs(iv-src.iv))*.04}b.push([ms,x,z,d]);if(b.length>24)b.shift()}
+function follow(o,src){const b=o.tr;if(!b||!b.length)return null;const t=performance.now()-src.off-(src.dl=lerp(src.dl||110,clamp((src.iv||50)*1.5+(src.jt||0)*2+20,100,420),.01));while(b.length>2&&b[1][0]<=t)b.shift();const a=b[0],c=b[1];if(!c||t<=a[0])return{x:a[1],z:a[2],d:a[3],v:0};const k=Math.min(1+120/(c[0]-a[0]),(t-a[0])/(c[0]-a[0])),far=Math.hypot(c[1]-a[1],c[2]-a[2])>6;return far?{x:c[1],z:c[2],d:c[3],v:0}:{x:lerp(a[1],c[1],k),z:lerp(a[2],c[2],k),d:turn(a[3],c[3],Math.min(1,k)),v:k<=1?Math.hypot(c[1]-a[1],c[2]-a[2])/(c[0]-a[0])*1000:0}}
 const same=p=>W&&p.g.fl===W.f&&p.g.sd===W.sd;
 // ---------- Игра ----------
 let m_src=null,me=null,mobs=[],projs=[],drops=[],zones=[],timers=[],floats=[],now=0,shake=0,synced=false,addId=1000;
@@ -733,7 +733,7 @@ const UI={dirty:1,hurt:0,mode:'list',sel:null,cls:'pal',nm:'',isl:1,pick:null,ta
    <div class="skl">${ico('up','#a9f0d8')}<div><b>Медитация</b><br><span class="dim">Меняет ресурсы на 35% опыта до следующего уровня</span></div><button class="b" id="med" ${can(MED())?'':'disabled'}>${price(MED())}</button></div>
    <div class="skl">${ico('pot','#ff8a8a')}<div><b>Зелье здоровья</b> <span class="dim">есть ${h.pot[0]}</span></div><button class="b" data-b="0" ${can({h:3})?'':'disabled'}>${price({h:3})}</button></div><div class="skl">${ico('pot','#7ab6ff')}<div><b>Зелье маны</b> <span class="dim">есть ${h.pot[1]}</span></div><button class="b" data-b="1" ${can({h:3})?'':'disabled'}>${price({h:3})}</button></div></div>
    <p class="dim">Каждый ранг усиливает скилл на 13%. Снаряжение улучшай рудой в инвентаре.</p>`}
-  if(t==='pty'){const l=Net.party();q=hd('Отряд')+(Net.room?`<p>${SRV?'Отправь другу ссылку и сразу вернись в игру: пока она свёрнута, друг не сможет войти. Или пусть введёт код:':'Друг открывает игру из приглашения по email и вводит код:'}</p><div class="code">${Net.code}</div>${SRV&&SRV.p2p&&!SRV.ready()?'<p>Включаю код… Если не пропадает, проверь интернет.</p>':''}${SRV?'<button class="b go" id="lnk">Отправить ссылку другу</button>':''}<div class="hs"><div class="pt">${ico(CI[h.c],CLS[h.c].c)}<span class="gr" style="flex:1"><b>${esc(h.nm)}</b> <span class="dim">это ты, уровень ${h.lv}</span></span></div>${l.map(p=>`<div class="pt">${ico(CI[p.g.c],CLS[p.g.c].c)}<span style="flex:1"><b>${esc(p.g.nm)}</b> <span class="dim">${CLS[p.g.c].n}, уровень ${p.g.lv}</span></span></div>`).join('')}</div><p class="dim">Мир общий: опыт, ресурсы и сундуки достаются всем, а упавший предмет каждый берёт себе. Здоровье врагов умножается на число игроков в отряде.</p>`:'<p>Сейчас нет связи с другими игроками, поэтому ты играешь один. Прогресс сохраняется. Чтобы играть вместе, пригласи друга по email через «Поделиться»: по публичной ссылке игроки не соединяются.</p>')}
+  if(t==='pty'){const l=Net.party();q=hd('Отряд')+(Net.room?`<p>${SRV?'Отправь другу ссылку и сразу вернись в игру: пока она свёрнута, друг не сможет войти. Или пусть введёт код:':'Друг открывает игру из приглашения по email и вводит код:'}</p><div class="code">${Net.code}</div>${SRV&&SRV.p2p&&!SRV.ready()?'<p>Включаю код… Если не пропадает, проверь интернет.</p>':''}${SRV?'<button class="b go" id="lnk">Отправить ссылку другу</button>':''}<div class="hs"><div class="pt">${ico(CI[h.c],CLS[h.c].c)}<span class="gr" style="flex:1"><b>${esc(h.nm)}</b> <span class="dim">это ты, уровень ${h.lv}</span></span></div>${l.map(p=>`<div class="pt">${ico(CI[p.g.c],CLS[p.g.c].c)}<span style="flex:1"><b>${esc(p.g.nm)}</b> <span class="dim">${CLS[p.g.c].n}, уровень ${p.g.lv}${SRV&&SRV.how?', '+SRV.how(p.k):''}</span></span></div>`).join('')}</div><p class="dim">Мир общий: опыт, ресурсы и сундуки достаются всем, а упавший предмет каждый берёт себе. Здоровье врагов умножается на число игроков в отряде.</p>`:'<p>Сейчас нет связи с другими игроками, поэтому ты играешь один. Прогресс сохраняется. Чтобы играть вместе, пригласи друга по email через «Поделиться»: по публичной ссылке игроки не соединяются.</p>')}
   if(t==='menu'){q=hd('Меню')+`<div class="wrap"><button class="b" id="mSnd">Звук: ${opt.snd?'включён':'выключен'}</button><button class="b" id="mAuto">Автоатака: ${opt.auto?'включена':'выключена'}</button><button class="b" id="mGrp">Камера: ${opt.grp?'весь отряд':'только я'}</button><button class="b" id="mQ">Графика: ${['быстрая','средняя','красивая'][opt.q]}</button></div>
    <p class="dim">Управление на компьютере: WASD, пробел для атаки, 1–4 для скиллов, Q и E для зелий, I для сумки.</p><div><p style="margin-bottom:6px">Код сохранения для переноса героя без аккаунта</p><textarea id="codeT" readonly aria-label="Код сохранения"></textarea></div><div class="wrap"><button class="b" id="mCopy">Скопировать код</button><button class="b go" id="mExit">Сохранить и выйти</button></div>`}
   p.innerHTML='<section>'+q+'</section>';p.firstChild.scrollTop=top||0;tap($('#px'),()=>this.close());p.onclick=e=>e.target===p&&this.close();const re=()=>{refresh();Save.put(h);this.panel(t)};
@@ -778,7 +778,7 @@ let last=0,saveT=0,sig='';
 function frame(t){requestAnimationFrame(frame);if(window.__stop)return;const raw=(t-last)/1000;last=t;tick(raw);R3.render(scene,cam);
  if(raw<.2){ft=lerp(ft,raw*1000,.04);if(++ftN>150){ftN=0;if(ft>30&&low<4){low++;if(low===3&&opt.q>0)opt.q=opt.q===2?1:0;quality()}}}}
 function tick(raw){const dt=Math.min(.05,Math.max(.001,raw));now+=dt;
- if(me){if(raw>2.5&&(Net.party().length||SRV&&SRV.p2p)){Net.rank=Net.party().length?Net.top()+1:Net.rank+50;synced=false}
+ if(me){if(raw>2.5&&(Net.party().length||SRV&&SRV.p2p&&Net.np)){Net.rank=Net.party().length?Net.top()+1:Net.rank+50;synced=false}Net.np=Net.party().length;
   for(let i=timers.length;i--;){const q=timers[i];if(q&&q.t<=now){timers.splice(i,1);if(q.w===W)q.f();if(!me)return}}
   tickMe(dt);tickPeers(dt);tickMobs(dt);tickProjs(dt);tickCam(dt);ambient(me.x,me.z,dt);auraDisc(me,me.dead?0:me.aura);tgR.visible=!!(me.tg&&!me.tg.dead);if(tgR.visible){tgR.position.set(me.tg.x,.09,me.tg.z);tgR.scale.setScalar(me.tg.r*1.35+Math.sin(now*6)*.05)}overlay(dt);UI.frame();Net.send(dt);
   if((saveT+=dt)>14){saveT=0;const s=JSON.stringify([me.x|0,me.z|0,me.h.xp,W.dead.length,W.got.length]);if(s!==sig){sig=s;saveRun()}}}
