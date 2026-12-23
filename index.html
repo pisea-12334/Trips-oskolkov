@@ -70,7 +70,7 @@ claude-share{--claude-background:#14505a;--claude-color:#eafff6;--claude-radius:
 <div id="pan" hidden></div>
 <script src="three.min.js"></script>
 <script src="peerjs.min.js"></script>
-<script src="net.js?v=2"></script>
+<script src="net.js?v=3"></script>
 <script>{
 // ---------- Данные: классы, скиллы, предметы, острова ----------
 const SRV=window.SRV||null; // есть только в версии со своим сервером
@@ -80,7 +80,7 @@ const num=(v,d=0,a=-1e9,b=1e9)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):d;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-const VER=2, seeded=(s,f)=>{const o=Math.random;Math.random=rng(s);try{return f()}finally{Math.random=o}};
+const VER=3, seeded=(s,f)=>{const o=Math.random;Math.random=rng(s);try{return f()}finally{Math.random=o}};
 const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,14)||'Странник';
 
 const CK=['pal','war','mag','sum'];
@@ -141,7 +141,7 @@ function fixHero(h){if(!h||!CLS[h.c]||typeof h.id!=='string'||!/^h[a-z0-9]{3,30}
  for(const k in RES)o.res[k]=num(h.res&&h.res[k],0,0,1e6)|0;o.pot=[0,1].map(i=>num(h.pot&&h.pot[i],0,0,99)|0);
  o.eq={};for(const s of SK){const it=fixItem(h.eq&&h.eq[s]);if(it&&it.s===s)o.eq[s]=it}
  o.bag=(Array.isArray(h.bag)?h.bag:[]).slice(0,BAG).map(fixItem).filter(Boolean);o.sk=[0,1,2,3].map(i=>num(h.sk&&h.sk[i],1,1,10)|0);
- const r=h.run;o.run=r&&num(r.f)>0?{f:num(r.f,1,1,o.fl)|0,sd:num(r.sd,1)|0,dead:(Array.isArray(r.dead)?r.dead:[]).filter(Number.isInteger),got:(Array.isArray(r.got)?r.got:[]).filter(Number.isInteger),x:num(r.x),z:num(r.z),hp:num(r.hp,1,0,1),mp:num(r.mp,1,0,1)}:null;return o}
+ const r=h.run;o.run=r&&num(r.f)>0&&r.v===3?{v:3,f:num(r.f,1,1,o.fl)|0,sd:num(r.sd,1)|0,dead:(Array.isArray(r.dead)?r.dead:[]).filter(Number.isInteger),got:(Array.isArray(r.got)?r.got:[]).filter(Number.isInteger),x:num(r.x),z:num(r.z),hp:num(r.hp,1,0,1),mp:num(r.mp,1,0,1)}:null;return o}
 const BAG=24;
 function stats(h){const c=CLS[h.c],l=h.lv-1,s={hp:c.hp+c.hpL*l,mp:c.mp+c.mpL*l,atk:c.atk+c.atkL*l,def:c.def+c.defL*l,crit:5,reg:c.mreg+l*.25};
  for(const k in h.eq)for(const q in STAT)s[q]+=itStat(h.eq[k],q);s.crit=Math.min(60,s.crit);return s}
@@ -355,11 +355,12 @@ const swayMat=(c,o={})=>{const m=new T.MeshStandardMaterial({color:c,roughness:.
  #ifdef USE_INSTANCING
  float hh=max(0.,position.y+${(o.off||0).toFixed(1)});transformed.x+=sin(uT*1.7+instanceMatrix[3][0]*.7+instanceMatrix[3][2]*.4)*hh*${(o.k||.08).toFixed(2)};
  #endif`)};return m};
-function layout(f,sd){const r=rng(sd),n=5+Math.min(4,f/3|0),rooms=[{x:0,z:0,r:6.6}],caps=[];let a=r()*TAU;
+function layout(f,sd,show){const r=rng(sd);let L;for(let i=0;i<30;i++){L=tryLayout(f,r,show);if(L.good)break}return L}
+function tryLayout(f,r,show){const n=show?3:10+2*Math.min(4,f/3|0),rooms=[{x:0,z:0,r:6.6}],caps=[];let a=r()*TAU,good=1;
  for(let i=1;i<=n;i++){let q,ok=0,p=rooms[i-1];const last=i===n,R=last?11.5:6.2+r()*2.2;for(let t=0;t<40&&!ok;t++){const b=a+(r()-.5)*(1.3+t*.1),d=p.r+R+3.5+r()*3;q={x:p.x+Math.cos(b)*d,z:p.z+Math.sin(b)*d,r:R};ok=rooms.every(o=>o===p||Math.hypot(o.x-q.x,o.z-q.z)>o.r+R+3);if(ok)a=b}
-  q.boss=last;rooms.push(q);caps.push([p.x,p.z,q.x,q.z,2.5])}
- const br=[];for(let k=0;k<2;k++){const i=1+(r()*(n-1)|0),p=rooms[i];for(let t=0;t<30;t++){const b=r()*TAU,d=p.r+4.6+3.5+r()*2,q={x:p.x+Math.cos(b)*d,z:p.z+Math.sin(b)*d,r:4.7,side:1};if(rooms.concat(br).every(o=>o===p||Math.hypot(o.x-q.x,o.z-q.z)>o.r+q.r+2.6)){br.push(q);caps.push([p.x,p.z,q.x,q.z,1.9]);break}}}
- return{rooms:rooms.concat(br),n,caps,r}}
+  if(!ok)good=0;q.boss=last;rooms.push(q);caps.push([p.x,p.z,q.x,q.z,2.5])}
+ const br=[];for(let k=0;k<(show?0:4);k++){const i=1+(r()*(n-1)|0),p=rooms[i];for(let t=0;t<30;t++){const b=r()*TAU,d=p.r+4.6+3.5+r()*2,q={x:p.x+Math.cos(b)*d,z:p.z+Math.sin(b)*d,r:4.7,side:1};if(rooms.concat(br).every(o=>o===p||Math.hypot(o.x-q.x,o.z-q.z)>o.r+q.r+2.6)){br.push(q);caps.push([p.x,p.z,q.x,q.z,1.9]);break}}}
+ return{rooms:rooms.concat(br),n,caps,r,good}}
 const wob=(x,z)=>Math.sin(x*.9+z*.4)*.35+Math.sin(z*1.1-x*.5)*.35+Math.sin((x+z)*2.1)*.12;
 function sdf(x,z){let d=99;for(const o of W.rooms){const q=Math.hypot(x-o.x,z-o.z)-o.r;if(q<d)d=q}for(const c of W.caps){const vx=c[2]-c[0],vz=c[3]-c[1],t=clamp(((x-c[0])*vx+(z-c[1])*vz)/(vx*vx+vz*vz),0,1),q=Math.hypot(x-c[0]-vx*t,z-c[1]-vz*t)-c[4];if(q<d)d=q}return d+wob(x,z)*.6}
 function pathD(x,z){let d=99;for(const c of W.caps){const vx=c[2]-c[0],vz=c[3]-c[1],t=clamp(((x-c[0])*vx+(z-c[1])*vz)/(vx*vx+vz*vz),0,1),q=Math.hypot(x-c[0]-vx*t,z-c[1]-vz*t);if(q<d)d=q}return d+wob(x*1.7,z*1.7)*.5}
@@ -374,7 +375,7 @@ function inst(g,geo,mat,list,cast=true){if(!list.length)return;const m=new T.Ins
 
 function buildWorld(f,sd,show){
  if(W){scene.remove(W.g);W.g.traverse(o=>{if(o.userData.own){o.geometry.dispose();o.material.dispose&&o.material.dispose()}if(o.isInstancedMesh)o.dispose()});W.tex&&W.tex.dispose()}
- const L=layout(f,sd),b=bio(f),g=new T.Group(),r=L.r;W={f,sd,b,g,rooms:L.rooms,n:L.n,caps:L.caps,solid:[],nodes:[],chests:[],r};scene.add(g);
+ const L=layout(f,sd,show),b=bio(f),g=new T.Group(),r=L.r;W={f,sd,b,g,rooms:L.rooms,n:L.n,caps:L.caps,solid:[],nodes:[],chests:[],r};scene.add(g);
  scene.background=new Col(b.fog);scene.fog.color.set(b.fog);hemi.color.set(b.sky);hemi.groundColor.set(b.amb);sun.color.set(b.sun);
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const o of L.rooms){x0=Math.min(x0,o.x-o.r);x1=Math.max(x1,o.x+o.r);z0=Math.min(z0,o.z-o.r);z1=Math.max(z1,o.z+o.r)}x0-=6;z0-=6;x1+=6;z1+=6;Object.assign(W,{x0,x1,z0,z1});
  // земля
@@ -385,9 +386,9 @@ function buildWorld(f,sd,show){
  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const k=j*nx+i;if(Math.min(sdv[k],sdv[k+1],sdv[k+nx],sdv[k+nx+1])<2.4)idx.push(k,k+nx,k+1,k+1,k+nx,k+nx+1)}
  const gg=new T.BufferGeometry();gg.setAttribute('position',new T.BufferAttribute(pos,3));gg.setAttribute('color',new T.BufferAttribute(col,3));gg.setIndex(idx);gg.computeVertexNormals();const gm=new T.Mesh(gg,new T.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true}));gm.receiveShadow=true;gm.userData.own=1;g.add(gm);
  // море с пеной у берега
- const N=160,td=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const s=sdf(x0+(x1-x0)*i/(N-1),z0+(z1-z0)*j/(N-1));td[(j*N+i)*4]=clamp((s+1)/7,0,1)*255;td[(j*N+i)*4+3]=255}
+ const N=256,td=new Uint8Array(N*N*4);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const s=sdf(x0+(x1-x0)*i/(N-1),z0+(z1-z0)*j/(N-1));td[(j*N+i)*4]=clamp((s+1)/7,0,1)*255;td[(j*N+i)*4+3]=255}
  const tx=W.tex=new T.DataTexture(td,N,N);tx.magFilter=tx.minFilter=T.LinearFilter;tx.needsUpdate=true;const lava=(f-1)%5===3?1:0;
- const sea=new T.Mesh(new T.PlaneGeometry(260,260).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:{t:time,m:{value:tx},b:{value:new T.Vector4(x0,z0,x1-x0,z1-z0)},c1:{value:new Col(b.sea)},c2:{value:new Col(b.sea2)},f:{value:new Col(b.fog)},fr:{value:W.fr=new T.Vector2(28,72)},l:{value:lava}},vertexShader:'varying vec3 w;varying float d;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vec4 v=viewMatrix*p;d=-v.z;gl_Position=projectionMatrix*v;}',
+ const sea=new T.Mesh(new T.PlaneGeometry(700,700).rotateX(-Math.PI/2),new T.ShaderMaterial({uniforms:{t:time,m:{value:tx},b:{value:new T.Vector4(x0,z0,x1-x0,z1-z0)},c1:{value:new Col(b.sea)},c2:{value:new Col(b.sea2)},f:{value:new Col(b.fog)},fr:{value:W.fr=new T.Vector2(28,72)},l:{value:lava}},vertexShader:'varying vec3 w;varying float d;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;vec4 v=viewMatrix*p;d=-v.z;gl_Position=projectionMatrix*v;}',
  fragmentShader:`varying vec3 w;varying float d;uniform float t,l;uniform sampler2D m;uniform vec4 b;uniform vec3 c1,c2,f;uniform vec2 fr;
  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
  float vo(vec2 p){vec2 i=floor(p),q=fract(p);float a=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 o=vec2(h(i+g),h(i+g+7.3));o=.5+.4*sin(t*.7+6.28*o);a=min(a,length(g+o-q));}return a;}
@@ -401,8 +402,8 @@ function buildWorld(f,sd,show){
  // растительность по краям
  const trees=[],rocks=[],acc=[],grass=[],fk=(f-1)%5;
  for(const o of L.rooms){const n=o.r*2.6|0;for(let i=0;i<n;i++){const a=r()*TAU,q=o.r*(.72+r()*.3),x=o.x+Math.cos(a)*q,z=o.z+Math.sin(a)*q,s=sdf(x,z);if(show&&z>-1.5||s>-.5||s<-2.4||pathD(x,z)<2.2||trees.concat(rocks).some(p=>Math.hypot(p.x-x,p.z-z)<1.7))continue;const t=r(),p={x,z,rot:r()*6,s:.8+r()*.5};if(t<.55){trees.push(p);W.solid.push({x,z,r:.32})}else if(t<.8){rocks.push(p);W.solid.push({x,z,r:.5*p.s})}else acc.push(p)}}
- for(let i=0;i<34;i++){const x=x0-10+r()*(x1-x0+20),z=z0-10+r()*(z1-z0+20);if(sdf(x,z)>4)rocks.push({x,z,y:-2.1,rot:r()*6,s:.9+r()*2,sy:.8+r()})}
- for(let i=0;i<2600&&grass.length<950;i++){const o=L.rooms[r()*L.rooms.length|0],a=r()*TAU,q=o.r*Math.sqrt(r()),x=o.x+Math.cos(a)*q,z=o.z+Math.sin(a)*q;if(sdf(x,z)<-.8&&pathD(x,z)>1.4)(!show||z<3)&&grass.push({x,z,rot:r()*6,s:.6+r()*.7,c:r()<.08?b.acc:r()<.5?b.g:b.g2})}
+ for(let i=0;i<70;i++){const x=x0-10+r()*(x1-x0+20),z=z0-10+r()*(z1-z0+20);if(sdf(x,z)>4)rocks.push({x,z,y:-2.1,rot:r()*6,s:.9+r()*2,sy:.8+r()})}
+ for(let i=0;i<4800&&grass.length<1700;i++){const o=L.rooms[r()*L.rooms.length|0],a=r()*TAU,q=o.r*Math.sqrt(r()),x=o.x+Math.cos(a)*q,z=o.z+Math.sin(a)*q;if(sdf(x,z)<-.8&&pathD(x,z)>1.4)(!show||z<3)&&grass.push({x,z,rot:r()*6,s:.6+r()*.7,c:r()<.08?b.acc:r()<.5?b.g:b.g2})}
  const own=(ge,m)=>[ge,m];const lf=(h,x,z,s,i)=>trees.map(p=>({x:p.x,z:p.z,ox:x*p.s,oz:z*p.s,y:h*p.s,rot:p.rot,s:s*p.s,c:b.leaf[(i+Math.abs(p.x*7|0))%3]}));
  const LM=swayMat('#fff',{k:.03});
  if(fk===0){inst(g,G('c',.1,.17,1.3,6),M(b.trunk,{f:1}),trees.map(p=>({...p,y:.6*p.s})));for(const[h,x,z,s,i]of[[1.75,0,0,.85,0],[2.45,.1,.1,.6,0],[1.45,.5,.2,.55,1],[1.55,-.42,-.25,.6,0]])inst(g,G('i',1,1),LM,lf(h,x,z,s,i))}
@@ -422,11 +423,11 @@ function buildWorld(f,sd,show){
  // портал в конце
  const B=L.rooms[L.n],pg=Gr(g,B.x,0,B.z);W.B=B;P(pg,G('t',1.25,.16,28),M('#8f86a8',{f:1}),[0,1.35,0]);const pd=P(pg,discG,new T.MeshBasicMaterial({color:'#8affea',transparent:true,opacity:.75,side:2,blending:T.AdditiveBlending,depthWrite:false}),[0,1.35,0],[Math.PI/2,0,0],1.15);pd.userData.own=0;W.portal=pg;pg.visible=false;
  // миникарта
- const mc=W.map=document.createElement('canvas'),ms=W.ms=300/Math.max(x1-x0,z1-z0);mc.width=(x1-x0)*ms;mc.height=(z1-z0)*ms;const mx=mc.getContext('2d');mx.strokeStyle=mx.fillStyle='#e9f3e6';mx.lineCap='round';for(const c of L.caps){mx.lineWidth=c[4]*2*ms;mx.beginPath();mx.moveTo((c[0]-x0)*ms,(c[1]-z0)*ms);mx.lineTo((c[2]-x0)*ms,(c[3]-z0)*ms);mx.stroke()}for(const o of L.rooms){mx.fillStyle=o.boss?'#ff8f78':o.side?'#ffe08a':'#e9f3e6';mx.beginPath();mx.arc((o.x-x0)*ms,(o.z-z0)*ms,o.r*ms,0,TAU);mx.fill()}
+ const mc=W.map=document.createElement('canvas'),ms=W.ms=600/Math.max(x1-x0,z1-z0);mc.width=(x1-x0)*ms;mc.height=(z1-z0)*ms;const mx=mc.getContext('2d');mx.strokeStyle=mx.fillStyle='#e9f3e6';mx.lineCap='round';for(const c of L.caps){mx.lineWidth=c[4]*2*ms;mx.beginPath();mx.moveTo((c[0]-x0)*ms,(c[1]-z0)*ms);mx.lineTo((c[2]-x0)*ms,(c[3]-z0)*ms);mx.stroke()}for(const o of L.rooms){mx.fillStyle=o.boss?'#ff8f78':o.side?'#ffe08a':'#e9f3e6';mx.beginPath();mx.arc((o.x-x0)*ms,(o.z-z0)*ms,o.r*ms,0,TAU);mx.fill()}
  // мобы: одинаковые у всех игроков, потому что зависят только от номера острова и зерна
  W.spawn=[];let mid=0;const types=MK.filter(k=>MOB[k].from<=f);
- L.rooms.forEach((o,i)=>{if(!i||o.boss)return;let n=o.side?2:Math.min(7,3+(f/3|0)+(r()*2|0));for(let k=0;k<n&&mid<38;k++){let x=o.x,z=o.z;for(let t=0;t<20;t++){const a=r()*TAU,q=o.r*.72*Math.sqrt(r());x=o.x+Math.cos(a)*q;z=o.z+Math.sin(a)*q;if(free(x,z,1))break}const el=(i===L.n-1&&k===0)||r()<Math.min(.35,.03+.022*f);W.spawn.push({id:mid++,ty:types[r()*types.length|0],x,z,el})}});
- W.spawn.push({id:90,ty:'boss',x:B.x,z:B.z});return W}
+ L.rooms.forEach((o,i)=>{if(!i||o.boss)return;let n=o.side?2:Math.min(7,3+(f/3|0)+(r()*2|0));for(let k=0;k<n&&mid<150;k++){let x=o.x,z=o.z;for(let t=0;t<20;t++){const a=r()*TAU,q=o.r*.72*Math.sqrt(r());x=o.x+Math.cos(a)*q;z=o.z+Math.sin(a)*q;if(free(x,z,1))break}const el=(i===L.n-1&&k===0)||r()<Math.min(.35,.03+.022*f);W.spawn.push({id:mid++,ty:types[r()*types.length|0],x,z,el})}});
+ W.spawn.push({id:900,ty:'boss',x:B.x,z:B.z});return W}
 function tickWorld(dt){time.value+=dt;if(!W)return;W.fire.scale.set(1+Math.sin(time.value*13)*.12,1+Math.sin(time.value*9)*.2,1+Math.cos(time.value*11)*.12);W.fire.rotation.y+=dt*3;if(Math.random()<dt*9)spark(W.camp.position.x+rnd(-.2,.2),.7,W.camp.position.z+rnd(-.2,.2),rnd(-.3,.3),rnd(1,2),rnd(-.3,.3),'#ff9a3a',.16,1.2,-.5);
  if(W.portal.visible){W.portal.children[1].material.opacity=.6+Math.sin(time.value*4)*.2;W.portal.rotation.y=Math.sin(time.value*.6)*.4;const a=rnd(TAU);if(Math.random()<dt*30)spark(W.B.x+Math.cos(a)*1.3,1.35+Math.sin(a)*1.3,W.B.z,rnd(-.4,.4),rnd(.2,1),rnd(-.4,.4),'#8affea',.25,.9,0)}}
 function ambient(x,z,dt){const k=W.b.amp,n=dt*(k==='snow'?26:12);if(Math.random()>n)return;const a=x+rnd(-11,11),b=z+rnd(-11,9);if(k==='snow')spark(a,8,b,rnd(-.6,.2),-1.6,rnd(-.3,.3),'#ffffff',.16,4.5);else if(k==='ember')spark(a,-1,b,rnd(-.4,.4),rnd(1,2.2),rnd(-.4,.4),pick(['#ff7a30','#ffc05a']),.16,3.4);else if(k==='dust')spark(a,rnd(.4,3),b,rnd(1,2.2),.1,0,'#ffe0a0',.1,2.6);else spark(a,rnd(.4,2.5),b,rnd(-.4,.4),rnd(-.1,.4),rnd(-.4,.4),k==='spore'?pick(['#d79aff','#8affea']):'#ffe98a',.15,3)}
@@ -470,7 +471,7 @@ const Net={room:null,id:'me',code:null,rank:0,tick:0,ps:new Map(),log:[],seq:0,o
   if(old&&g.lv>old.lv&&same(p))levelFx(p);
   if(g.hs&&this.hostKey()===k)applyHost(g.hs,p);
   for(const e of g.l)if(e[0]>p.last){p.last=e[0];if(same(p)||e[1]==='P')try{onEvent(e,p)}catch(x){}}},
- clean(r){const c=CLS[r.c]?r.c:'war',a=Array.isArray;return{c,nm:cleanName(r.nm),lv:num(r.lv,1,1,200)|0,x:num(r.x)/20,z:num(r.z)/20,d:num(r.d)/50,mv:num(r.mv,0,0,1),hp:num(r.hp,1,0,1),mp:num(r.mp,1,0,1),wr:num(r.wr,0,0,5)|0,au:a(r.au)?[num(r.au[0],0,0,3)|0,num(r.au[1],1,1,10)]:null,sh:r.sh?1:0,ms:num(r.ms),v:num(r.v,1),fl:num(r.fl,1,1,500)|0,sd:num(r.sd)|0,pc:String(r.pc||'').slice(0,6),rk:num(r.rk,99),su:(a(r.su)?r.su:[]).slice(0,5).filter(a).map(s=>[num(s[0],0,0,2)|0,num(s[1])/20,num(s[2])/20,num(s[3],1,0,1),num(s[4])]),l:(a(r.l)?r.l:[]).filter(e=>a(e)&&typeof e[0]==='number').slice(0,24),hs:r.hs&&a(r.hs.m)?{m:r.hs.m.filter(a),g:a(r.hs.g)?r.hs.g.filter(Number.isInteger):[],pt:r.hs.pt?1:0}:null}},
+ clean(r){const c=CLS[r.c]?r.c:'war',a=Array.isArray;return{c,nm:cleanName(r.nm),lv:num(r.lv,1,1,200)|0,x:num(r.x)/20,z:num(r.z)/20,d:num(r.d)/50,mv:num(r.mv,0,0,1),hp:num(r.hp,1,0,1),mp:num(r.mp,1,0,1),wr:num(r.wr,0,0,5)|0,au:a(r.au)?[num(r.au[0],0,0,3)|0,num(r.au[1],1,1,10)]:null,sh:r.sh?1:0,ms:num(r.ms),v:num(r.v,1),fl:num(r.fl,1,1,500)|0,sd:num(r.sd)|0,pc:String(r.pc||'').slice(0,6),rk:num(r.rk,99),su:(a(r.su)?r.su:[]).slice(0,5).filter(a).map(s=>[num(s[0],0,0,2)|0,num(s[1])/20,num(s[2])/20,num(s[3],1,0,1),num(s[4])]),l:(a(r.l)?r.l:[]).filter(e=>a(e)&&typeof e[0]==='number').slice(0,24),hs:r.hs&&a(r.hs.m)?{m:r.hs.m.filter(a),i:a(r.hs.i)?r.hs.i:[],g:a(r.hs.g)?r.hs.g.filter(Number.isInteger):[],pt:r.hs.pt?1:0}:null}},
  party(){const o=[];for(const p of this.ps.values())if(p.g&&p.g.pc===this.code&&this.fresh(p))o.push(p);return o},
  hostKey(){let b=this.id,r=this.rank;for(const p of this.party())if(p.g.rk<r||p.g.rk===r&&p.k<b){b=p.k;r=p.g.rk}return b},
  isHost(){return this.hostKey()===this.id},
@@ -478,8 +479,8 @@ const Net={room:null,id:'me',code:null,rank:0,tick:0,ps:new Map(),log:[],seq:0,o
  ev(...a){this.log.push([++this.seq,...a]);this.log[this.log.length-1].t=performance.now();if(this.log.length>22)this.log.shift()},
  send(dt){this.acc+=dt;if(this.acc<(SRV?.048:.085)||!this.room||!me)return;this.acc=0;flushDmg();const t=performance.now();this.log=this.log.filter(e=>t-e.t<1600);const h=me.h,I=v=>Math.round(v*20);
   const g={c:h.c,nm:h.nm,lv:h.lv,x:I(me.x),z:I(me.z),d:Math.round(me.dir*50),mv:me.mv>.1?1:0,hp:+(me.hp/me.st.hp).toFixed(3),mp:+(me.mp/me.st.mp).toFixed(2),wr:h.eq.w?h.eq.w.r:0,au:me.aura?[me.aura,h.sk[1]]:null,sh:me.buf.shield?1:0,fl:W.f,sd:W.sd,pc:this.code,rk:this.rank,t:++this.tick,ms:Math.round(t),v:VER,su:me.sums.map(s=>[SKN.indexOf(s.k),I(s.x),I(s.z),+(s.hp/s.max).toFixed(2),s.n]),l:this.log.map(e=>[...e])};
-  if(this.isHost())g.hs={pt:W.portal.visible?1:0,g:W.got,m:mobs.filter(m=>!m.dead).map(m=>{const a=[m.id,I(m.x),I(m.z),Math.max(1,Math.round(m.hp/m.max*1000)),flags(m),Math.round(m.dir*20)];if(m.id>=100)a.push(MK.indexOf(m.ty));return a})};
-  while(g.l.length&&JSON.stringify(g).length>3900)g.l.shift();
+  const all=[me,...this.party()],hot=m=>m.awake||m.hp<m.max||all.some(p=>D(p,m)<26);if(this.isHost())g.hs={pt:W.portal.visible?1:0,g:W.got,i:mobs.filter(m=>!m.dead&&!hot(m)).map(m=>m.id),m:mobs.filter(m=>!m.dead&&hot(m)).map(m=>{const a=[m.id,I(m.x),I(m.z),Math.max(1,Math.round(m.hp/m.max*1000)),flags(m),Math.round(m.dir*20)];if(m.id>=1000)a.push(MK.indexOf(m.ty));return a})};
+  while(g.l.length&&JSON.stringify(g).length>(SRV?14000:3900))g.l.shift();
   this.room.presence({g}).catch(()=>{})},
  quit(){this.code=null;this.log=[];this.room&&this.room.presence({g:null}).catch(()=>{});for(const p of this.ps.values()){if(p.rig){scene.remove(p.rig.root);p.rig=null}for(const s of p.sums)scene.remove(s.rig.root);p.sums=[]}}};
 // Плавное движение: показываю чужих на 0,1 с позже и веду их по записанному пути, без рывков
@@ -487,7 +488,7 @@ function track(o,ms,x,z,d,src){const t=performance.now(),off=t-ms;if(src.off===u
 function follow(o,src){const b=o.tr;if(!b||!b.length)return null;const t=performance.now()-src.off-110;while(b.length>2&&b[1][0]<=t)b.shift();const a=b[0],c=b[1];if(!c||t<=a[0])return{x:a[1],z:a[2],d:a[3],v:0};const k=Math.min(1+120/(c[0]-a[0]),(t-a[0])/(c[0]-a[0])),far=Math.hypot(c[1]-a[1],c[2]-a[2])>6;return far?{x:c[1],z:c[2],d:c[3],v:0}:{x:lerp(a[1],c[1],k),z:lerp(a[2],c[2],k),d:turn(a[3],c[3],Math.min(1,k)),v:k<=1?Math.hypot(c[1]-a[1],c[2]-a[2])/(c[0]-a[0])*1000:0}}
 const same=p=>W&&p.g.fl===W.f&&p.g.sd===W.sd;
 // ---------- Игра ----------
-let m_src=null,me=null,mobs=[],projs=[],drops=[],zones=[],timers=[],floats=[],now=0,shake=0,synced=false,addId=100;
+let m_src=null,me=null,mobs=[],projs=[],drops=[],zones=[],timers=[],floats=[],now=0,shake=0,synced=false,addId=1000;
 const SKN=['wolf','golem','drake'],opt=Object.assign({snd:1,auto:1,q:2,grp:1},store.get('tropa.opt'));
 const later=(t,f)=>timers.push({t:now+t,f,w:W}),D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),face=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 const turn=(a,b,k)=>{let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return a+d*k};
@@ -500,13 +501,13 @@ addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.w
 function refresh(){if(!me)return;const o=me.st;me.st=stats(me.h);if(o){me.hp=Math.min(me.st.hp,me.hp+Math.max(0,me.st.hp-o.hp));me.mp=Math.min(me.st.mp,me.mp)}const wr=me.h.eq.w?me.h.eq.w.r:0;if(me.rig&&me.rig.wr!==wr){scene.remove(me.rig.root);me.rig=null}if(!me.rig){me.rig=heroRig(me.h.c,wr);scene.add(me.rig.root)}UI.dirty=1}
 function begin(h,f,code,rank){me={h,x:0,z:0,dir:0,mv:0,hp:1,mp:1,cd:[0,0,0,0,0],buf:{},aura:0,sums:[],dead:0,rig:null,st:null,tg:null,comb:0,safe:0};me.st=stats(h);me.hp=me.st.hp;me.mp=me.st.mp;refresh();me.dq={};Net.code=code;Net.rank=rank;
  const r=h.run&&h.run.f===f?h.run:null;enter(f,r?r.sd:Math.random()*1e9|0,r)}
-function enter(f,sd,run){for(const m of mobs)scene.remove(m.rig.root);for(const d of drops)scene.remove(d.m);for(const p of projs)scene.remove(p.m);FX.forEach(endFx);mobs=[];projs=[];drops=[];zones=[];timers=[];buildWorld(f,sd);synced=false;addId=100;me.tg=null;
+function enter(f,sd,run){for(const m of mobs)scene.remove(m.rig.root);for(const d of drops)scene.remove(d.m);for(const p of projs)scene.remove(p.m);FX.forEach(endFx);mobs=[];projs=[];drops=[];zones=[];timers=[];buildWorld(f,sd);synced=false;addId=1000;me.tg=null;
  const c=W.rooms[0];me.x=c.x+1.6;me.z=c.z+1.6;const dead=new Set(run?run.dead:[]),got=new Set(run?run.got:[]);
  if(run){if(sdf(run.x,run.z)<-.6){me.x=run.x;me.z=run.z}me.hp=Math.max(1,run.hp*me.st.hp);me.mp=run.mp*me.st.mp}
- for(const s of W.spawn)if(!dead.has(s.id))addMob(s);W.portal.visible=dead.has(90);
+ for(const s of W.spawn)if(!dead.has(s.id))addMob(s);W.portal.visible=dead.has(900);
  W.nodes=W.nodes.filter(n=>!got.has(n.id)||(W.g.remove(n.m),0));for(const q of W.chests)if(got.has(q.id)){q.o=1;q.lid.rotation.x=-1.9}
  W.dead=[...dead];W.got=[...got];for(const s of me.sums){s.x=me.x+rnd(-1,1);s.z=me.z+rnd(-1,1)}me.safe=2;camSnap=1;me.h.cf=f;saveRun();UI.floor();ring(me.x,me.z,3,'#8affea',.9);pillar(me.x,me.z,.9,5,'#8affea',.9)}
-function saveRun(){if(!me||!W)return;me.h.run={f:W.f,sd:W.sd,dead:W.dead,got:W.got,x:+me.x.toFixed(1),z:+me.z.toFixed(1),hp:+(me.hp/me.st.hp).toFixed(2),mp:+(me.mp/me.st.mp).toFixed(2)};if(me.dead)me.h.run.hp=1;Save.put(me.h)}
+function saveRun(){if(!me||!W)return;me.h.run={v:3,f:W.f,sd:W.sd,dead:W.dead,got:W.got,x:+me.x.toFixed(1),z:+me.z.toFixed(1),hp:+(me.hp/me.st.hp).toFixed(2),mp:+(me.mp/me.st.mp).toFixed(2)};if(me.dead)me.h.run.hp=1;Save.put(me.h)}
 
 function addMob(s){const boss=s.ty==='boss',k=(W.f-1)%5,d=boss?{n:W.b.boss,hp:15,dmg:1.5,spd:2.7,r:1.5,cd:1.9}:MOB[s.ty],e=s.el&&!boss,max=mobHP(W.f)*d.hp*(e?2.6:1);
  const m={id:s.id,ty:s.ty,d,boss,el:e,x:s.x,z:s.z,hx:s.x,hz:s.z,tx:s.x,tz:s.z,dir:rnd(TAU),max,hp:max,dmg:mobDmg(W.f)*d.dmg*(e?1.4:1),r:d.r*(e?1.3:1),cd:rnd(.5,1.5),th:{},rig:boss?bossRig(k):mobRig(s.ty,W.b,e),pi:0,pc:3,f:0,wt:0,mv:0};
@@ -520,13 +521,13 @@ function hitMob(m,mult,o={}){if(!m||m.dead||!me)return 0;const b=me.buf,crit=Mat
  float(m.x,m.boss?4.2:1.7,m.z,Math.round(d)+(crit?'!':''),o.c||(crit?'#ffd23d':'#fff'),crit);flashRig(m.rig);burst(m.x,.8,m.z,o.pc||'#ffd9a0',crit?9:5,3,{size:.22});if(crit)shake=Math.max(shake,.12);snd('hit');me.comb=5;
  const k=o.k||'';me.dq[k]=me.dq[k]||{};me.dq[k][m.id]=(me.dq[k][m.id]||0)+d;if(Net.isHost())flushDmg();else m.hp=Math.max(1,m.hp-d/scaleN());return d}
 function flushDmg(){for(const k in me.dq){const l=Object.entries(me.dq[k]).map(([i,d])=>[+i,Math.round(d)]);if(!l.length)continue;Net.ev('D',k,l);if(Net.isHost())for(const[i,d]of l)hurtMob(i,d,myKey()+k)}me.dq={}}
-const scaleN=()=>1+.7*Net.party().filter(same).length;
+const scaleN=()=>1+Net.party().filter(same).length; // здоровье врагов: ×2 вдвоём, ×3 втроём и так далее
 function hurtMob(id,d,key){const m=mobs.find(q=>q.id===id);if(!m||m.dead)return;m.hp-=num(d,0,0)/scaleN();m.awake=1;m.th[key]=(m.th[key]||0)+d*(key.includes('#')?.6:CLS[clsOf(key)]&&clsOf(key)==='war'?2:1);if(m.hp<=0)killMob(m)}
 function clsOf(k){if(k===myKey())return me.h.c;const p=Net.ps.get(k);return p&&p.g?p.g.c:''}
 function status(t,ids,dur,key){if(Net.isHost())applyStatus(t,ids,dur,myKey()+(key||''));else Net.ev('S',t,ids,dur,key||'');}
 function applyStatus(t,ids,dur,key){for(const i of ids){const m=mobs.find(q=>q.id===i);if(!m||m.dead)continue;m.awake=1;dur=num(dur,0,0,20);if(t==='taunt'){m.th[key]=Math.max(0,...Object.values(m.th))*1.2+mobHP(W.f)*2;m.tt=0}else if(t==='slow'||t==='vul'||t==='weak'||t==='stun')m[t]=Math.max(m[t]||0,now+dur*(m.boss&&t==='stun'?.35:1))}}
-function killMob(m,quiet){if(m.dead)return;m.dead=now;m.rig.die=.01;if(!W.dead.includes(m.id)&&m.id<100)W.dead.push(m.id);if(quiet){scene.remove(m.rig.root);m.dead=-9;return}
- burst(m.x,.8,m.z,W.b.acc,m.boss?70:16,m.boss?9:4,{size:.4});ring(m.x,m.z,m.boss?7:1.8,W.b.acc,.6);if(!me.dead||m.boss){gainXP(mobXP(W.f)*(m.boss?11:m.el?3:1)*(m.id>=100?.3:1));if(m.id<100)me.h.kills++;seeded(W.sd^(m.id+1)*7919,()=>loot(m))}
+function killMob(m,quiet){if(m.dead)return;m.dead=now;m.rig.die=.01;if(!W.dead.includes(m.id)&&m.id<1000)W.dead.push(m.id);if(quiet){scene.remove(m.rig.root);m.dead=-9;return}
+ burst(m.x,.8,m.z,W.b.acc,m.boss?70:16,m.boss?9:4,{size:.4});ring(m.x,m.z,m.boss?7:1.8,W.b.acc,.6);if(!me.dead||m.boss){gainXP(mobXP(W.f)*(m.boss?11:m.el?3:1)*(m.id>=1000?.3:1));if(m.id<1000)me.h.kills++;seeded(W.sd^(m.id+1)*7919,()=>loot(m))}
  if(m.boss){W.portal.visible=true;shake=.6;pillar(m.x,m.z,2.5,12,'#8affea',1.6);snd('boom');for(const q of mobs)if(!q.dead)killMob(q);me.h.fl=Math.max(me.h.fl,W.f+1);UI.banner(W.b.boss+' побеждён',`Открыт остров ${W.f+1}. Собери добычу и шагни в портал`);saveRun()}}
 function gainXP(v){const h=me.h;h.xp+=Math.round(v);float(me.x,2.3,me.z,'+'+Math.round(v)+' опыта','#a9f0d8');let up=0;while(h.xp>=xpNeed(h.lv)){h.xp-=xpNeed(h.lv);h.lv++;up=1}if(up){refresh();me.hp=me.st.hp;me.mp=me.st.mp;levelFx(me);snd('lvl');const s=CLS[h.c].sk.find(q=>q.lv===h.lv);UI.banner('Уровень '+h.lv,s?'Открыт скилл «'+s.n+'»':'Здоровье и мана восстановлены');saveRun()}UI.dirty=1}
 function levelFx(a){pillar(a.x,a.z,1.3,8,'#ffe48a',1.3);for(let i=0;i<3;i++)later(i*.16,()=>ring(a.x,a.z,2.6+i,'#ffe48a',.7));for(let i=0;i<36;i++){const q=i/36*TAU;spark(a.x+Math.cos(q)*1.1,.2+i%6*.2,a.z+Math.sin(q)*1.1,-Math.sin(q)*2,rnd(2,5),Math.cos(q)*2,'#ffe48a',.35,1.2,1)}if(a.rig)play(a.rig,'raise',.9)}
@@ -602,8 +603,8 @@ function onEvent(e,p){const t=e[1];
  else if(t==='P'){if(Net.isHost()&&W.portal.visible&&e[2]===W.f)nextFloor()}
  else if(p.k===Net.hostKey()){if(t==='M')mobAct(e[2],e[3],e[4],e[5]);else if(t==='Z')zone(num(e[2]),num(e[3]),num(e[4]),num(e[5],1,.1,9),num(e[6]));else if(t==='R')bossRoar()}}
 function applyHost(h,p){if(p.g.fl!==W.f||p.g.sd!==W.sd){me.h.fl=Math.max(me.h.fl,Math.min(p.g.fl,me.h.fl+1));enter(p.g.fl,p.g.sd,null);UI.banner('Остров '+W.f,W.b.n)}
- const seen=new Set();for(const a of h.m){const id=a[0];seen.add(id);let m=mobs.find(q=>q.id===id);if(!m){if(id>=100&&MK[a[6]]){m=addMob({id,ty:MK[a[6]],x:num(a[1])/20,z:num(a[2])/20});pillar(m.x,m.z,.8,3,W.b.acc)}else continue}if(m.dead)continue;m.tx=num(a[1])/20;m.tz=num(a[2])/20;m.hp=num(a[3],1000,0,1000)/1000*m.max;m.nf=num(a[4])|0;track(m,p.g.ms,m.tx,m.tz,num(a[5])/20,p)}m_src=p;
- for(const m of mobs)if(!m.dead&&!seen.has(m.id))killMob(m,!synced);mobs=mobs.filter(m=>m.dead!==-9);for(const i of h.g)if(!W.got.includes(i)){const n=W.nodes.find(q=>q.id===i),c=W.chests.find(q=>q.id===i);if(n)gather(n,!synced);else if(c)openChest(c,!synced)}synced=true;if(h.pt&&!W.portal.visible){W.portal.visible=true;if(!W.dead.includes(90))W.dead.push(90)}}
+ const seen=new Set(h.i);for(const a of h.m){const id=a[0];seen.add(id);let m=mobs.find(q=>q.id===id);if(!m){if(id>=1000&&MK[a[6]]){m=addMob({id,ty:MK[a[6]],x:num(a[1])/20,z:num(a[2])/20});pillar(m.x,m.z,.8,3,W.b.acc)}else continue}if(m.dead)continue;m.tx=num(a[1])/20;m.tz=num(a[2])/20;m.hp=num(a[3],1000,0,1000)/1000*m.max;m.nf=num(a[4])|0;track(m,p.g.ms,m.tx,m.tz,num(a[5])/20,p)}m_src=p;
+ for(const m of mobs)if(!m.dead&&!seen.has(m.id))killMob(m,!synced);mobs=mobs.filter(m=>m.dead!==-9);for(const i of h.g)if(!W.got.includes(i)){const n=W.nodes.find(q=>q.id===i),c=W.chests.find(q=>q.id===i);if(n)gather(n,!synced);else if(c)openChest(c,!synced)}synced=true;if(h.pt&&!W.portal.visible){W.portal.visible=true;if(!W.dead.includes(900))W.dead.push(900)}}
 function nextFloor(){enter(W.f+1,Math.random()*1e9|0,null);UI.banner('Остров '+W.f,W.b.n);me.h.fl=Math.max(me.h.fl,W.f)}
 function goPortal(){if(!W.portal.visible)return;me.h.fl=Math.max(me.h.fl,W.f+1);if(Net.isHost())nextFloor();else Net.ev('P',W.f)}
 
@@ -620,7 +621,7 @@ function zone(x,z,r,t,d){telegraph(x,z,r,t);later(t,()=>{boom(x,z,r,W.b.acc,'#ff
 function bossRoar(){const b=mobs.find(m=>m.boss&&!m.dead);if(!b)return;play(b.rig,'raise',1.1);for(let i=0;i<4;i++)later(i*.12,()=>ring(b.x,b.z,3+i*2,W.b.acc,.7));shake=.4;snd('boom')}
 function aiMobs(dt){const ts=targets();for(const m of mobs){if(m.dead)continue;m.cd-=dt;m.mv=0;const st=m.stun>now;
   if(!m.awake){for(const t of ts)if(!t.s&&D(t,m)<(m.boss?9.5:7.5)){m.awake=1;for(const q of mobs)if(!m.boss&&!q.boss&&D(q,m)<5)q.awake=1;if(m.boss){m.cd=2;Net.ev('R');bossRoar();UI.banner(W.b.boss,'Уходи из красных кругов: удар будет туда')}break}
-   if(!m.awake){m.wt-=dt;if(m.wt<=0){m.wt=rnd(2,6);const a=rnd(TAU);m.wx=m.hx+Math.cos(a)*1.8;m.wz=m.hz+Math.sin(a)*1.8}if(!m.boss&&m.wx!=null&&Math.hypot(m.wx-m.x,m.wz-m.z)>.3)step(m,Math.atan2(m.wx-m.x,m.wz-m.z),m.d.spd*.3,dt,.45);continue}}
+   if(!m.awake){if(!ts.some(t=>D(t,m)<28))continue;m.wt-=dt;if(m.wt<=0){m.wt=rnd(2,6);const a=rnd(TAU);m.wx=m.hx+Math.cos(a)*1.8;m.wz=m.hz+Math.sin(a)*1.8}if(!m.boss&&m.wx!=null&&Math.hypot(m.wx-m.x,m.wz-m.z)>.3)step(m,Math.atan2(m.wx-m.x,m.wz-m.z),m.d.spd*.3,dt,.45);continue}}
   m.tt=(m.tt||0)-dt;if(m.tt<=0||!m.tk){m.tt=.6;let b=-1,tk=null;for(const t of ts){const d=D(t,m);if(d>20)continue;const v=(m.th[t.k]||0)+mobHP(W.f)*.4/(1+d)*(t.s?.5:1);if(v>b){b=v;tk=t.k}}m.tk=tk}
   const t=ts.find(q=>q.k===m.tk);const far=Math.hypot(m.x-m.hx,m.z-m.hz)>(m.boss?15:21);
   if(!t||far){m.th={};m.tk=null;const h={x:m.hx,z:m.hz};if(D(m,h)>.7)step(m,face(m,h),m.d.spd*1.6,dt,1);else{m.awake=0;m.hp=m.max;m.en=0}m.hp=Math.min(m.max,m.hp+m.max*dt*.15);continue}
@@ -636,7 +637,7 @@ function bossAI(m,t,ts,d,reach,dm,dt){const enr=m.hp<m.max*.35;if(enr&&!m.en){m.
   if(p==='rain')for(let i=0;i<N;i++){const h=pick(hero.length?hero:[t]),a=rnd(TAU),q=i<hero.length?0:rnd(1.5,4.5);later(i*.18,()=>emitZ(h.x+Math.cos(a)*q,h.z+Math.sin(a)*q,2.1,1.15,dm*1.25))}
   if(p==='line'){const a=face(m,t);for(const s of W.f>5?[-.45,0,.45]:[0])for(let i=0;i<5;i++)emitZ(m.x+Math.sin(a+s)*(2.2+i*2.3),m.z+Math.cos(a+s)*(2.2+i*2.3),1.7,+(.75+i*.13).toFixed(2),dm*1.4)}
   if(p==='ring')for(let i=0;i<8;i++){const a=i/8*TAU;emitZ(m.x+Math.sin(a)*5.4,m.z+Math.cos(a)*5.4,2,1.3,dm*1.3)}
-  if(p==='adds'){const c=mobs.filter(q=>q.id>=100&&!q.dead).length,l=MK.filter(k=>MOB[k].from<=W.f&&k!=='brute');for(let i=0;i<Math.min(3,5-c);i++){const a=rnd(TAU),q={x:m.x+Math.cos(a)*3.5,z:m.z+Math.sin(a)*3.5};if(sdf(q.x,q.z)>-.8)continue;const n=addMob({id:addId++,ty:pick(l),...q});n.awake=1;n.hx=m.hx;n.hz=m.hz;n.hp=n.max*=.6;pillar(n.x,n.z,.8,3,W.b.acc)}}
+  if(p==='adds'){const c=mobs.filter(q=>q.id>=1000&&!q.dead).length,l=MK.filter(k=>MOB[k].from<=W.f&&k!=='brute');for(let i=0;i<Math.min(3,5-c);i++){const a=rnd(TAU),q={x:m.x+Math.cos(a)*3.5,z:m.z+Math.sin(a)*3.5};if(sdf(q.x,q.z)>-.8)continue;const n=addMob({id:addId++,ty:pick(l),...q});n.awake=1;n.hx=m.hx;n.hz=m.hz;n.hp=n.max*=.6;pillar(n.x,n.z,.8,3,W.b.acc)}}
   return}
  if(m.cd<=0&&!(m.busy>now)){if(d<=reach+.6){m.cd=m.d.cd/(enr?1.35:1);m.busy=now+.7;emitM(m,'h',t.k,dm)}else if(d>5){m.cd=2.4;m.busy=now+.4;emitM(m,'p',t.k,dm*.8)}}}
 
@@ -698,7 +699,7 @@ const UI={dirty:1,hurt:0,mode:'list',sel:null,cls:'pal',nm:'',isl:1,pick:null,ta
  parties(){const o=$('#open');if(!o)return;o.innerHTML=Net.open.length?'<div class="hs">'+Net.open.slice(0,5).map(p=>`<div class="pt"><span class="gr" style="flex:1"><b>${esc(p.host)}</b> <span class="dim">остров ${p.f}, игроков ${p.n}</span></span>${p.cls.slice(0,4).map(c=>ico(CI[c],CLS[c].c)).join('')}<button class="b" data-j="${esc(p.code)}">Вступить</button></div>`).join('')+'</div>':'';o.querySelectorAll('[data-j]').forEach(b=>tap(b,()=>this.join(b.dataset.j)))},
  join(c){c=String(c).trim().toUpperCase();if(!c){toast('Введи код отряда из 4 знаков');return}if(!Net.room){toast(SRV?'Нет связи с сервером':'Игроки не соединены. Друга нужно пригласить по email через «Поделиться», публичной ссылки мало');return}const p=[...Net.ps.values()].find(p=>p.g&&p.g.pc===c&&Net.fresh(p));if(p&&Net.open.some(o=>o.code===c&&o.n>=8)){toast('В этом отряде уже 8 игроков');return}if(p){this.joined(c,p.g);return}if(Net.joining)return;Net.joining=c;toast('Ищу отряд '+c+'…');const fail=s=>{if(Net.joining===c){Net.joining=null;SRV&&SRV.cancel&&SRV.cancel();toast(s)}};if(SRV&&SRV.find)SRV.find(c).catch(fail);setTimeout(()=>fail(SRV&&SRV.p2p?'Телефоны не смогли соединиться. Подключитесь к одному Wi-Fi или раздайте интернет с телефона':'Отряд '+c+' не найден. Проверь код'),SRV&&SRV.p2p?28000:6000)},
  joined(c,g){const h=Save.list[this.sel];if(!h){toast('Сначала создай героя');return}let r=0;for(const p of Net.ps.values())if(p.g&&p.g.pc===c)r=Math.max(r,p.g.rk);this.start(h,g.fl,c,r+1,g.sd)},
- start(h,f,code,rank,sd){for(const k in heroes){scene.remove(heroes[k].root)}document.activeElement&&document.activeElement.blur();$('#title').hidden=true;$('#hud').hidden=false;if(sd!==undefined&&!(h.run&&h.run.f===f&&h.run.sd===sd))h.run={f,sd,dead:[],got:[],x:0,z:0,hp:1,mp:1};begin(h,f,code,rank);this.acts();this.banner('Остров '+W.f,W.b.n);Net.scan()},
+ start(h,f,code,rank,sd){for(const k in heroes){scene.remove(heroes[k].root)}document.activeElement&&document.activeElement.blur();$('#title').hidden=true;$('#hud').hidden=false;if(sd!==undefined&&!(h.run&&h.run.f===f&&h.run.sd===sd))h.run={v:3,f,sd,dead:[],got:[],x:0,z:0,hp:1,mp:1};begin(h,f,code,rank);this.acts();this.banner('Остров '+W.f,W.b.n);Net.scan()},
  exit(){this.invite=null;saveRun();Save.flush();Net.quit();for(const m of mobs)scene.remove(m.rig.root);for(const d of drops)scene.remove(d.m);for(const p of projs)scene.remove(p.m);me.sums.forEach(s=>scene.remove(s.rig.root));scene.remove(me.rig.root);me.ad&&scene.remove(me.ad);tgR.visible=false;mobs=[];projs=[];drops=[];timers=[];floats=[];me=null;stage();this.mode='list';this.title()},
  // --- бой ---
  acts(){const c=CLS[me.h.c],p=[[94,170],[94,208],[94,246],[94,284]];$('#act').innerHTML=`<button id="a0" aria-label="Атака" style="right:60px;bottom:64px">${ico(me.h.c==='pal'?'hammer':me.h.c==='war'?'w':me.h.c==='mag'?'c':'drain')}</button>`+c.sk.map((s,i)=>{const a=p[i][1]*Math.PI/180;return`<button class="sk" data-k="${i+1}" aria-label="${s.n}" style="--c:${c.c};right:${60-Math.cos(a)*94|0}px;bottom:${64-Math.sin(a)*94|0}px">${ico(s.i)}<span class="cd"></span></button>`}).join('')+[0,1].map(i=>`<button class="po" data-p="${i}" aria-label="${i?'Зелье маны':'Зелье здоровья'}" style="--c:${i?'#7ab6ff':'#ff8a8a'};right:${30+i*54}px;bottom:222px">${ico('pot')}<span class="cd"></span><small></small></button>`).join('');
@@ -709,14 +710,14 @@ const UI={dirty:1,hurt:0,mode:'list',sel:null,cls:'pal',nm:'',isl:1,pick:null,ta
   const set=(e,v)=>{if(e._v!==v){e._v=v;e.textContent=v}};set(this.mt[0],Math.ceil(me.hp)+' / '+Math.round(s.hp));set(this.mt[1],Math.floor(me.mp)+' / '+Math.round(s.mp));set($('#me .dim'),CLS[h.c].n+', ур. '+h.lv);
   this.sk.forEach((e,i)=>{const k=CLS[h.c].sk[i],c=me.cd[i+1],v=(c/k.cd).toFixed(2)+(c>0?Math.ceil(c):h.lv<k.lv?'ур'+k.lv:'')+(h.lv<k.lv||me.mp<k.mp);if(e._v!==v){e._v=v;e.lastChild.style.setProperty('--k',(c/k.cd).toFixed(2));e.lastChild.textContent=c>0?Math.ceil(c):h.lv<k.lv?'ур. '+k.lv:'';e.lastChild.style.fontSize=h.lv<k.lv?'14px':'';e.firstChild.classList.toggle('no',h.lv<k.lv||me.mp<k.mp)}});
   this.po.forEach((e,i)=>{set(e.lastChild,h.pot[i]);e.children[1].style.setProperty('--k',(me.pcd/4).toFixed(2))});
-  const bo=mobs.find(m=>m.boss&&!m.dead&&(m.awake||m.nf&1)),be=$('#boss');if(!bo||D(bo,me)>26)be.hidden=true;else{if(be.hidden||be._n!==W.b.boss){be.hidden=false;be._n=W.b.boss;be.innerHTML=`${W.b.boss}<div class="bar"><i style="background:#ff5a3a"></i></div>`}be.querySelector('i').style.transform=`scaleX(${clamp(bo.hp/bo.max,0,1)})`}
-  const left=mobs.filter(m=>!m.dead&&!m.boss).length;set($('#goal'),`Остров ${W.f}. `+(W.portal.visible?'Войди в портал':left?`Врагов: ${left}. Босс в красной зоне карты`:'Победи босса'));
+  const bo=mobs.find(m=>m.boss&&!m.dead&&(m.awake||m.nf&1)),be=$('#boss');if(!bo||D(bo,me)>26)be.hidden=true;else{if(be.hidden||be._n!==W.b.boss){be.hidden=false;be._n=W.b.boss;be.innerHTML=`${W.b.boss}<div class="bar"><i style="background:#ff5a3a"></i><u></u></div>`}set(be.querySelector('u'),Math.ceil(bo.hp*scaleN())+' / '+Math.round(bo.max*scaleN()));be.querySelector('i').style.transform=`scaleX(${clamp(bo.hp/bo.max,0,1)})`}
+  const left=mobs.filter(m=>!m.dead&&!m.boss).length;set($('#goal'),`Остров ${W.f}. `+(W.portal.visible?'Войди в портал':left?`Врагов: ${left}${scaleN()>1?', их здоровье ×'+scaleN():'. Босс в красной зоне карты'}`:'Победи босса'));
   const bk=['bless','rage','guard','shield'].filter(k=>me.buf[k]).join()+me.aura;if(this._b!==bk){this._b=bk;$('#buf').innerHTML=[me.buf.bless&&ico('bless','#ffd76a'),me.buf.rage&&ico('rage','#ff7a4d'),me.buf.guard&&ico('taunt','#ff9a7a'),me.buf.shield&&ico('a','#9fd8ff'),me.aura&&ico('aura',AURA[me.aura].c)].filter(Boolean).join('')}
   const pp=Net.party(),pk=pp.map(p=>p.k+p.g.nm+p.g.lv+p.g.fl).join();if(this._p!==pk){this._p=pk;$('#party').innerHTML=pp.map(p=>`<div>${esc(p.g.nm)} <span class="dim">${p.g.lv}</span><span class="bar" style="display:block"><i style="background:${CLS[p.g.c].c}"></i></span></div>`).join('')}[...$('#party').querySelectorAll('i')].forEach((e,i)=>pp[i]&&(e.style.transform=`scaleX(${pp[i].g.hp})`));
   if(this.hurt>0){this.hurt=Math.max(0,this.hurt-.05);}$('#vig').style.opacity=Math.max(this.hurt*.7,me.hp/s.hp<.25?.45+Math.sin(now*6)*.15:0).toFixed(2);
   $('#port').hidden=!(W.portal.visible&&D(me,W.B)<2.6);if(this.dirty){this.dirty=0;const up=h.bag.some(i=>i.nw)?1:0,u2=CLS[h.c].sk.some((q,i)=>h.lv>=q.lv&&h.sk[i]<10&&can(skCost(i,h.sk[i])));for(const[i,v,k]of[['#bBag',up,'bag'],['#bUp',u2,'up'],['#bPty',0,'ppl'],['#bMenu',0,'menu']])$(i).innerHTML=ico(k)+(v?'<em></em>':'')}
   if((this.mc=(this.mc||0)+1)%6===0)this.map()},
- map(){const c=$('#map'),x=c.getContext('2d'),z=1.55;x.clearRect(0,0,208,208);const q=W.ms*z*(Math.max(W.x1-W.x0,W.z1-W.z0)/75),k=q/W.ms,ox=104-(me.x-W.x0)*q,oz=104-(me.z-W.z0)*q;x.globalAlpha=.75;x.drawImage(W.map,ox,oz,W.map.width*k,W.map.height*k);x.globalAlpha=1;const dot=(a,b,r,f)=>{x.fillStyle=f;x.beginPath();x.arc(ox+(a-W.x0)*q,oz+(b-W.z0)*q,r,0,TAU);x.fill()};for(const n of W.nodes)dot(n.x,n.z,4,'#2a7a5a');for(const n of W.chests)if(!n.o)dot(n.x,n.z,6,'#a86a00');for(const m of mobs)if(!m.dead)dot(m.x,m.z,m.boss?11:4.5,'#c22a1a');if(W.portal.visible)dot(W.B.x,W.B.z,10,'#00a088');for(const p of Net.party())if(same(p))dot(p.x,p.z,7,CLS[p.g.c].c);dot(me.x,me.z,9,'#0b2f36');dot(me.x,me.z,6,'#fff')},
+ map(){const c=$('#map'),x=c.getContext('2d'),z=1.55;x.clearRect(0,0,208,208);const q=4*z,k=q/W.ms,ox=104-(me.x-W.x0)*q,oz=104-(me.z-W.z0)*q;x.globalAlpha=.75;x.drawImage(W.map,ox,oz,W.map.width*k,W.map.height*k);x.globalAlpha=1;const dot=(a,b,r,f)=>{x.fillStyle=f;x.beginPath();x.arc(ox+(a-W.x0)*q,oz+(b-W.z0)*q,r,0,TAU);x.fill()};for(const n of W.nodes)dot(n.x,n.z,4,'#2a7a5a');for(const n of W.chests)if(!n.o)dot(n.x,n.z,6,'#a86a00');for(const m of mobs)if(!m.dead)dot(m.x,m.z,m.boss?11:4.5,'#c22a1a');if(W.portal.visible)dot(W.B.x,W.B.z,10,'#00a088');for(const p of Net.party())if(same(p))dot(p.x,p.z,7,CLS[p.g.c].c);dot(me.x,me.z,9,'#0b2f36');dot(me.x,me.z,6,'#fff')},
  loot(n,c,i,sub){const d=document.createElement('div');d.innerHTML=i;const s=document.createElement('span');s.textContent=n;s.style.color=c;d.append(s);const l=$('#loot');l.append(d);while(l.children.length>4)l.firstChild.remove();setTimeout(()=>d.remove(),3300)},
  banner(a,b){const e=$('#ban');e.innerHTML='<h2></h2><p></p>';e.firstChild.textContent=a;e.lastChild.textContent=b;e.classList.remove('s');void e.offsetWidth;e.classList.add('s')},
  // --- панели ---
@@ -732,7 +733,7 @@ const UI={dirty:1,hurt:0,mode:'list',sel:null,cls:'pal',nm:'',isl:1,pick:null,ta
    <div class="skl">${ico('up','#a9f0d8')}<div><b>Медитация</b><br><span class="dim">Меняет ресурсы на 35% опыта до следующего уровня</span></div><button class="b" id="med" ${can(MED())?'':'disabled'}>${price(MED())}</button></div>
    <div class="skl">${ico('pot','#ff8a8a')}<div><b>Зелье здоровья</b> <span class="dim">есть ${h.pot[0]}</span></div><button class="b" data-b="0" ${can({h:3})?'':'disabled'}>${price({h:3})}</button></div><div class="skl">${ico('pot','#7ab6ff')}<div><b>Зелье маны</b> <span class="dim">есть ${h.pot[1]}</span></div><button class="b" data-b="1" ${can({h:3})?'':'disabled'}>${price({h:3})}</button></div></div>
    <p class="dim">Каждый ранг усиливает скилл на 13%. Снаряжение улучшай рудой в инвентаре.</p>`}
-  if(t==='pty'){const l=Net.party();q=hd('Отряд')+(Net.room?`<p>${SRV?'Отправь другу ссылку: по ней он сразу попадёт к тебе. Или пусть введёт код:':'Друг открывает игру из приглашения по email и вводит код:'}</p><div class="code">${Net.code}</div>${SRV&&SRV.p2p&&!SRV.ready()?'<p>Включаю код… Если не пропадает, проверь интернет.</p>':''}${SRV?'<button class="b go" id="lnk">Отправить ссылку другу</button>':''}<div class="hs"><div class="pt">${ico(CI[h.c],CLS[h.c].c)}<span class="gr" style="flex:1"><b>${esc(h.nm)}</b> <span class="dim">это ты, уровень ${h.lv}</span></span></div>${l.map(p=>`<div class="pt">${ico(CI[p.g.c],CLS[p.g.c].c)}<span style="flex:1"><b>${esc(p.g.nm)}</b> <span class="dim">${CLS[p.g.c].n}, уровень ${p.g.lv}</span></span></div>`).join('')}</div><p class="dim">Мир общий: опыт, ресурсы и сундуки достаются всем, а упавший предмет каждый берёт себе. За каждого союзника враги крепче на 70%.</p>`:'<p>Сейчас нет связи с другими игроками, поэтому ты играешь один. Прогресс сохраняется. Чтобы играть вместе, пригласи друга по email через «Поделиться»: по публичной ссылке игроки не соединяются.</p>')}
+  if(t==='pty'){const l=Net.party();q=hd('Отряд')+(Net.room?`<p>${SRV?'Отправь другу ссылку: по ней он сразу попадёт к тебе. Или пусть введёт код:':'Друг открывает игру из приглашения по email и вводит код:'}</p><div class="code">${Net.code}</div>${SRV&&SRV.p2p&&!SRV.ready()?'<p>Включаю код… Если не пропадает, проверь интернет.</p>':''}${SRV?'<button class="b go" id="lnk">Отправить ссылку другу</button>':''}<div class="hs"><div class="pt">${ico(CI[h.c],CLS[h.c].c)}<span class="gr" style="flex:1"><b>${esc(h.nm)}</b> <span class="dim">это ты, уровень ${h.lv}</span></span></div>${l.map(p=>`<div class="pt">${ico(CI[p.g.c],CLS[p.g.c].c)}<span style="flex:1"><b>${esc(p.g.nm)}</b> <span class="dim">${CLS[p.g.c].n}, уровень ${p.g.lv}</span></span></div>`).join('')}</div><p class="dim">Мир общий: опыт, ресурсы и сундуки достаются всем, а упавший предмет каждый берёт себе. Здоровье врагов умножается на число игроков в отряде.</p>`:'<p>Сейчас нет связи с другими игроками, поэтому ты играешь один. Прогресс сохраняется. Чтобы играть вместе, пригласи друга по email через «Поделиться»: по публичной ссылке игроки не соединяются.</p>')}
   if(t==='menu'){q=hd('Меню')+`<div class="wrap"><button class="b" id="mSnd">Звук: ${opt.snd?'включён':'выключен'}</button><button class="b" id="mAuto">Автоатака: ${opt.auto?'включена':'выключена'}</button><button class="b" id="mGrp">Камера: ${opt.grp?'весь отряд':'только я'}</button><button class="b" id="mQ">Графика: ${['быстрая','средняя','красивая'][opt.q]}</button></div>
    <p class="dim">Управление на компьютере: WASD, пробел для атаки, 1–4 для скиллов, Q и E для зелий, I для сумки.</p><div><p style="margin-bottom:6px">Код сохранения для переноса героя без аккаунта</p><textarea id="codeT" readonly aria-label="Код сохранения"></textarea></div><div class="wrap"><button class="b" id="mCopy">Скопировать код</button><button class="b go" id="mExit">Сохранить и выйти</button></div>`}
   p.innerHTML='<section>'+q+'</section>';p.firstChild.scrollTop=top||0;tap($('#px'),()=>this.close());p.onclick=e=>e.target===p&&this.close();const re=()=>{refresh();Save.put(h);this.panel(t)};
