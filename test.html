@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Проверка связи</title>
+<style>body{margin:0;padding:24px 18px;background:#0d3a42;color:#eafff6;font:17px/1.5 system-ui,sans-serif}h1{font-size:26px;margin:0 0 12px}p{margin:6px 0}a{color:#ffd76a}</style></head><body><h1>Проверка связи</h1><div id="o"></div><p><a href="./">Вернуться в игру</a></p>
+<script src="peerjs.min.js"></script><script>
+const t0=Date.now(),log=s=>{const p=document.createElement('p');p.textContent=((Date.now()-t0)/1000).toFixed(1)+' с: '+s;document.getElementById('o').append(p)};
+log('Подключаюсь к сервису поиска…');const a=new Peer(),kinds=new Set();let ok=0;
+a.on('error',e=>log('Ошибка: '+e.type+' '+e.message));
+a.on('open',()=>{log('Сервис поиска отвечает');const b=new Peer();b.on('error',e=>log('Ошибка: '+e.type));
+ a.on('connection',c=>c.on('data',d=>c.send(d)));
+ b.on('open',()=>{log('Код зарегистрирован, проверяю прямую связь…');const c=b.connect(a.id,{reliable:false,serialization:'json'});let s;
+  c.peerConnection&&c.peerConnection.addEventListener('icecandidate',e=>e.candidate&&kinds.add(e.candidate.type||'?'));
+  c.on('open',()=>{s=performance.now();c.send({x:1})});c.on('data',()=>{ok=1;log('Прямая связь работает, ответ за '+Math.round(performance.now()-s)+' мс');log('Способы соединения: '+[...kinds].join(', '));log('Всё в порядке')})})});
+setTimeout(()=>{if(!ok){log('Связи нет. Найдены способы: '+([...kinds].join(', ')||'никаких'));log('Пришли скриншот этой страницы')}},20000);
+</script></body></html>
