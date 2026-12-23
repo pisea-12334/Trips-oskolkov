@@ -641,7 +641,7 @@ const float=(x,y,z,s,c,big)=>{if(floats.length>50)floats.shift();floats.push({x:
 function refresh(){if(!me)return;const o=me.st;me.st=stats(me.h);pkStats(me.st,me.pk);if(o){me.hp=Math.min(me.st.hp,me.hp+Math.max(0,me.st.hp-o.hp));me.mp=Math.min(me.st.mp,me.mp)}const wr=me.h.eq.w?me.h.eq.w.r:0;if(me.rig&&me.rig.wr!==wr){scene.remove(me.rig.root);me.rig=null}if(!me.rig){me.rig=heroRig(me.h.c,wr);scene.add(me.rig.root)}UI.dirty=1}
 function begin(h,f,code,rank){h.cf=f;me={h,x:0,z:0,dir:0,mv:0,hp:1,mp:1,cd:[0,0,0,0,0],buf:{},aura:0,sums:[],dead:0,rig:null,st:null,tg:null,pk:{},pend:0,offer:null,dcd:0,inv:0,comb:0,safe:0};me.st=stats(h);me.hp=me.st.hp;me.mp=me.st.mp;refresh();me.dq={};Net.code=code;Net.rank=rank;
  const r=h.run&&h.run.f===f?h.run:null;enter(f,r?r.sd:Math.random()*1e9|0,r)}
-function enter(f,sd,run,duel){for(const m of mobs)scene.remove(m.rig.root);for(const d of drops)scene.remove(d.m);for(const p of projs)scene.remove(p.m);FX.forEach(endFx);mobs=[];projs=[];drops=[];zones=[];timers=[];buildWorld(f,sd,duel?'duel':0);synced=false;me.stun=me.slow=0;me.em=0;snd('portal');if(me.dead&&(duel||me.dead>20)){me.dead=0;me.rig.die=0;me.hp=me.st.hp}duelEnter(duel);addId=1000;me.tg=null;
+function enter(f,sd,run,duel){for(const m of mobs)scene.remove(m.rig.root);for(const d of drops)scene.remove(d.m);for(const p of projs)scene.remove(p.m);FX.forEach(endFx);mobs=[];projs=[];drops=[];zones=[];timers=[];buildWorld(f,sd,duel?'duel':0);synced=false;me.stun=me.slow=0;me.em=0;me.leap=null;me.inv=0;snd('portal');if(me.dead&&(duel||me.dead>20)){me.dead=0;me.rig.die=0;me.hp=me.st.hp}duelEnter(duel);addId=1000;me.tg=null;
  const c=W.rooms[0];if(!duel){me.x=c.x+1.6;me.z=c.z+1.6}const dead=new Set(run?run.dead:[]),got=new Set(run?run.got:[]);
  if(run){if(sdf(run.x,run.z)<-.6){me.x=run.x;me.z=run.z}me.hp=Math.max(1,run.hp*me.st.hp);me.mp=run.mp*me.st.mp}
  if(!duel)for(const s of W.spawn)if(!dead.has(s.id))addMob(s);W.portal.visible=dead.has(900);
@@ -649,7 +649,7 @@ function enter(f,sd,run,duel){for(const m of mobs)scene.remove(m.rig.root);for(c
  W.dead=[...dead];W.got=[...got];for(const s of me.sums){s.x=me.x+rnd(-1,1);s.z=me.z+rnd(-1,1)}me.safe=2;camSnap=1;me.h.cf=f;me.pk=run&&run.pk?{...run.pk}:{};me.pend=run&&run.pend||0;me.offer=me.pend?draft():null;W.clr=run&&run.clr||0;slowT=0;refresh();if(duel){me.hp=me.st.hp;me.mp=me.st.mp}saveRun();UI.floor();ring(me.x,me.z,3,'#8affea',.9);pillar(me.x,me.z,.9,5,'#8affea',.9)}
 function saveRun(){if(!me||!W)return;if(W.duel){me.h.run=null;me.h.cf=Math.min(me.h.fl,W.f+1);Save.put(me.h);return}me.h.run={v:3,clr:W.clr||0,pend:me.pend||0,pk:me.pk,f:W.f,sd:W.sd,dead:W.dead,got:W.got,x:+me.x.toFixed(1),z:+me.z.toFixed(1),hp:+(me.hp/me.st.hp).toFixed(2),mp:+(me.mp/me.st.mp).toFixed(2)};if(me.dead)me.h.run.hp=1;Save.put(me.h)}
 
-function addMob(s){const boss=s.ty==='boss',k=(W.f-1)%5,d=boss?{n:W.b.boss,hp:140,dmg:3.4,spd:3,r:1.5,cd:1.6}:MOB[s.ty],e=s.el&&!boss,max=mobHP(W.f)*d.hp*(e?2.6:1);
+function addMob(s){const boss=s.ty==='boss',k=(W.f-1)%5,d=boss?{n:W.b.boss,hp:180,dmg:4,spd:3,r:1.5,cd:1.6}:MOB[s.ty],e=s.el&&!boss,max=mobHP(W.f)*d.hp*(e?2.6:1);
  const m={id:s.id,ty:s.ty,d,boss,el:e,af:e?s.af:null,rm:s.rm,x:s.x,z:s.z,hx:s.x,hz:s.z,tx:s.x,tz:s.z,dir:rnd(TAU),max,hp:max,dmg:mobDmg(W.f)*d.dmg*(e?1.4:1),r:d.r*(e?1.3:1),cd:rnd(.5,1.5),th:{},rig:boss?bossRig(k):mobRig(s.ty,W.b,e),pi:0,pc:3,f:0,wt:0,mv:0};
  m.rig.root.position.set(m.x,0,m.z);scene.add(m.rig.root);mobs.push(m);return m}
 const flags=m=>(m.awake?1:0)|(m.slow>now?2:0)|(m.stun>now?4:0)|(m.vul>now?8:0)|(m.weak>now?16:0)|(m.sh?32:0)|(m.elt>now?m.elb:0);
@@ -773,7 +773,7 @@ function mobAct(id,kind,key,dmg){const m=mobs.find(q=>q.id===id);if(!m||m.dead)r
  if(kind==='p'){play(m.rig,'cast',.5);snd('zap',m);later(.22,()=>shot(m,t?t.x:m.x,t?t.z:m.z,null,W.b.acc,{sp:9,y:m.boss?2.4:1.3,s:m.boss?.3:.18,tr:.35,tp:()=>findT(key),hit:hurt}))}
  else if(kind==='c')play(m.rig,m.boss?'raise':'slam',.95);
  else{snd(m.boss?'heavy':m.ty==='beast'?'growl':'swing',m);play(m.rig,m.boss?'slam':m.rig.kind==='hum'?'swing':'bite',m.boss?.7:.45);later(m.boss?.38:.2,()=>{const o=findT(key);if(o&&D(o,m)<m.r+(m.boss?3:2.1))hurt()})}}
-function zone(x,z,r,t,d,b){telegraph(x,z,r,t).foe=1;snd('warn',{x,z});later(t,()=>{boom(x,z,r,W.b.acc,'#ff5a3a');shake=Math.max(shake,.22);snd('boom');if(me&&!me.dead&&Math.hypot(me.x-x,me.z-z)<r)hurtMe(d,b?(crew()>1?.4:.25):0);for(const s of me.sums)if(s.k!=='drake'&&D(s,{x,z})<r)s.hp-=d*.5})}
+function zone(x,z,r,t,d,b){telegraph(x,z,r,t).foe=1;snd('warn',{x,z});later(t,()=>{boom(x,z,r,W.b.acc,'#ff5a3a');shake=Math.max(shake,.22);snd('boom');if(me&&!me.dead&&Math.hypot(me.x-x,me.z-z)<r)hurtMe(d,b?(crew()>1?.42:.3):0);for(const s of me.sums)if(s.k!=='drake'&&D(s,{x,z})<r)s.hp-=d*.5})}
 function bossRoar(){const b=mobs.find(m=>m.boss&&!m.dead);if(!b)return;play(b.rig,'raise',1.1);for(let i=0;i<4;i++)later(i*.12,()=>ring(b.x,b.z,3+i*2,W.b.acc,.7));shake=.4;snd('roar',b)}
 function aiMobs(dt){const ts=targets();for(const m of mobs){if(m.dead)continue;m.cd-=dt;m.mv=0;const st=m.stun>now;
   if(!m.awake){for(const t of ts)if(!t.s&&D(t,m)<(m.boss?9.5:7.5)){m.awake=1;for(const q of mobs)if(!m.boss&&!q.boss&&D(q,m)<5)q.awake=1;if(m.boss){m.cd=2;Net.ev('R');bossRoar();UI.banner(W.b.boss,'Уходи из красных кругов: удар будет туда')}break}
