@@ -31,7 +31,7 @@
     c.on('close', () => gone(c)); c.on('error', () => gone(c));
   }
   function gone(c) { if (cons.get(c.peer) !== c) return; c.dead = 1; cons.delete(c.peer); const w = peers.get(c.peer); peers.delete(c.peer); if (w) tell([], [w]); }
-  const link = id => { if (id === me || cons.has(id) || cons.size >= MAX || !up) return; const c = peer.connect(id, { reliable: true, serialization: 'json', metadata: { code } }); if (c) { c.born = Date.now(); wire(c); } };
+  const link = id => { if (id === me || cons.has(id) || cons.size >= MAX || !up) return; const c = peer.connect(id, { reliable: false, serialization: 'json', metadata: { code } }); if (c) { c.born = Date.now(); wire(c); } };
 
   // «Маяк» с кодом отряда: по нему новый игрок узнаёт, к кому подключаться. Держит его ведущий.
   function claim() {
