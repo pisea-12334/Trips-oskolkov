@@ -4,7 +4,7 @@
 // Кто с кем не соединился напрямую, автоматически общается через ретранслятор.
 (() => {
   const PRE = 'tropa-oskolkov-1-', TOPIC = 'tropa-oskolkov/2/', MAX = 6, OPT = window.PEER_OPTS || {};
-  const RELAYS = window.RELAYS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const RELAYS = window.RELAYS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
   const rand = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => (b % 36).toString(36)).join('');
   const TOK = rand(), opts = () => ({ ...OPT, token: TOK });
   let me = 't' + rand() + 'x', peer = null, pUp = false, mine = {}, code = null, anchor = null, claiming = false, tries = 0, hunt = 0, beat = Date.now(), hid = 0, sent = 0, wasUp = false, onFull = null;
@@ -40,7 +40,7 @@
           if (t === 3) { const l = p[0] * 256 + p[1]; try { hear(this, new TextDecoder().decode(p.slice(2, 2 + l)), JSON.parse(new TextDecoder().decode(p.slice(2 + l)))); } catch {} }
         }
       };
-      ws.onclose = () => { if (this.ws !== ws) return; this.up = false; this.sub = null; state(); this.tm = setTimeout(() => this.open(), this.wait); this.wait = Math.min(20000, this.wait * 1.7); };
+      ws.onclose = e => { if (this.ws !== ws) return; this.why = e.code; this.up = false; this.sub = null; state(); this.tm = setTimeout(() => this.open(), this.wait); this.wait = Math.min(20000, this.wait * 1.7); };
     }
     str(s) { const b = new TextEncoder().encode(s); return [b.length >> 8, b.length & 255, ...b]; }
     pkt(h, body) { const l = []; let n = body.length; do { let x = n % 128; n = n / 128 | 0; if (n) x |= 128; l.push(x); } while (n); const a = new Uint8Array(1 + l.length + body.length); a[0] = h; a.set(l, 1); a.set(body, 1 + l.length); try { if (this.ws.readyState === 1) this.ws.send(a); } catch {} }
