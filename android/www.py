@@ -16,7 +16,7 @@ cut(r'<link[^>]+fonts\.googleapis[^>]*>', '<link rel="stylesheet" href="fonts.cs
 cut(r'(?<=content="width=device-width,initial-scale=1)(?=,maximum-scale)', ',viewport-fit=cover')
 cut(r'<script src="peerjs\.min\.js"></script>\s*', '<script>window.APP=%r;window.RELAYS=[]</script>\n' % app)
 # вырез камеры и скругления экрана
-s = s.replace('</style>', '#hud{top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px)}#title{padding-top:env(safe-area-inset-top,0px)}</style>', 1)
+s = s.replace('</style>', 'body #hud{top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px)}body #title{padding-top:env(safe-area-inset-top,0px)}</style>', 1)
 (out / 'index.html').write_text(s, 'utf-8')
 if re.search(r'(src|href)="https?://(?!pisea)', s): sys.exit('осталась внешняя ссылка на файл')
 for f in ('net.js', 'three.min.js', 'icon.png'): shutil.copy(root / f, out / f)
