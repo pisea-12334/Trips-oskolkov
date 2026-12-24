@@ -20,7 +20,7 @@ jobs:
       - name: Сборка
         working-directory: android
         env: { ANDROID_SIGNING: '${{ secrets.ANDROID_SIGNING }}' }
-        run: gradle --no-daemon assembleDebug bundleRelease
+        run: gradle --no-daemon assembleDebug bundleRelease assembleRelease
       - name: Включить ускорение эмулятора
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Проверка на эмуляторе
@@ -42,5 +42,12 @@ jobs:
           cd out && git init -q && git checkout -q -b ci-android && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "[skip ci] [CI Skip] отчёт сборки ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-android
+      - name: Выпуск
+        if: env.SIGNED == 'true'
+        env: { SIGNED: "${{ secrets.ANDROID_SIGNING != '' }}", GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd android/app/build/outputs && jarsigner -verify bundle/release/app-release.aab
+          mkdir -p /tmp/rel && cp bundle/release/app-release.aab /tmp/rel/tropa-google-play.aab && cp apk/release/app-release.apk /tmp/rel/tropa-android.apk
+          gh release create "android-${{ github.run_number }}" /tmp/rel/* --title "Android 1.0.${{ github.run_number }}" --notes "tropa-google-play.aab — файл для Google Play. tropa-android.apk — для установки на телефон Android напрямую."
       - uses: actions/upload-artifact@v4
         with: { name: tropa-android, path: 'android/app/build/outputs/**/*.a*' }
