@@ -1,5 +1,5 @@
-// Свой сервер игры (server/worker.js). Пусто: игра обходится бесплатными путями ниже.
-window.SERVER = window.SERVER ?? '';
+// Свой сервер игры (server/worker.js)
+window.SERVER = window.SERVER ?? 'https://tropa.alexkor4a.workers.dev';
 // Связь телефонов. Пути работают вместе, свой сервер всегда первый:
 //  1) напрямую (WebRTC, поиск через бесплатный PeerJS): самый быстрый;
 //  2) через бесплатные публичные ретрансляторы MQTT: работает в любых сетях.
@@ -53,7 +53,7 @@ window.SERVER = window.SERVER ?? '';
     again() { const w = this.ws; this.ws = null; this.up = false; this.sub = null; this.wait = 1500; try { w && w.close(); } catch {} this.open(); }
   }
   // ---------- свой сервер ----------
-  const uidOf = () => { try { return JSON.parse(localStorage.getItem('tropa.uid')) || ''; } catch { return ''; } };
+  const uidOf = () => { let u; try { u = JSON.parse(localStorage.getItem('tropa.uid')); } catch {} if (!/^[a-z0-9]{10,16}$/.test(u || '')) { u = rand(); try { localStorage.setItem('tropa.uid', JSON.stringify(u)); } catch {} } return u; };
   class Own {
     constructor() { this.up = false; this.url = SERVER; this.wait = 800; this.sub = null; }
     open() {
