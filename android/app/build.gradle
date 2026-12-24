@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+
+// Ключ подписи приходит из секрета GitHub одной строкой «пароль:файл в base64»
+def sign = System.getenv('ANDROID_SIGNING') ?: ''
+def keyFile = file("$buildDir/upload.p12")
+if (sign.contains(':')) { keyFile.parentFile.mkdirs(); keyFile.bytes = sign.substring(sign.indexOf(':') + 1).replaceAll(/\s/, '').decodeBase64() }
+
+android {
+    namespace 'com.tropaoskolkov.game'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.tropaoskolkov.game'
+        minSdk 26
+        targetSdk 36
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+    signingConfigs { if (sign.contains(':')) upload {
+        storeFile keyFile; storeType 'PKCS12'; keyAlias 'upload'
+        storePassword sign.substring(0, sign.indexOf(':')).trim(); keyPassword storePassword
+    } }
+    buildTypes { release { minifyEnabled false; if (sign.contains(':')) signingConfig signingConfigs.upload } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    bundle { language { enableSplit = false } }
+    lint { abortOnError false; checkReleaseBuilds false }
+}

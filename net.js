@@ -200,5 +200,5 @@ window.SERVER = window.SERVER ?? 'https://tropa.alexkor4a.workers.dev';
       useKey(k) { k = String(k).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!ok(k)) return false; localStorage.setItem('tropa.key', k); location.reload(); return true; } });
   }
   window.claude = { use: async n => ({ room, db, user })[n] || null };
-  start();
+  if (!window.APP) start(); // в приложении только свой сервер, без сторонних служб
 })();
