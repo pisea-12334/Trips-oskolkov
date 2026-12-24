@@ -1,6 +1,7 @@
 {
   "name": "tropa",
   "main": "server/worker.js",
+  "build": { "command": "node server/key.mjs" },
   "compatibility_date": "2026-09-01",
   "workers_dev": true,
   "preview_urls": false,

@@ -3,6 +3,7 @@
 //  /save    облачные сохранения по ключу игрока
 //  /report  жалобы, /admin страница модерации (нужен секрет ADMIN_KEY)
 import { DurableObject } from 'cloudflare:workers';
+import { KEY_HASH } from './key.js';
 
 const MAX_PLAYERS = 8, MAX_MSG = 24000, MAX_HERO = 100000, MAX_HEROES = 24;
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,PUT,POST,DELETE', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400' };
@@ -43,10 +44,10 @@ export default {
     }
     if (p === '/admin' && req.method === 'GET') return new Response(ADMIN, { headers: { 'content-type': 'text/html;charset=utf-8', 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' } });
     if (p === '/admin/api' && req.method === 'POST') {
-      if (!env.ADMIN_KEY) return json({ err: 'nokey' }, 503);
+      const want = env.ADMIN_KEY ? await hex(encodeURIComponent(env.ADMIN_KEY.trim())) : KEY_HASH; if (!want) return json({ err: 'nokey' }, 503);
       const who = await hex('ip' + ip); if (await mod.locked(who)) return json({ err: 'locked' }, 429);
       const pass = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
-      if (await hex(pass) !== await hex(encodeURIComponent(env.ADMIN_KEY))) { await mod.miss(who); return json({ err: 'pass' }, 401); }
+      if (await hex(pass) !== want) { await mod.miss(who); return json({ err: 'pass' }, 401); }
       const m = await body(req, 2000) || {}; return json(await mod.admin(m));
     }
     return json({ err: 'none' }, 404);
@@ -117,4 +118,4 @@ const ADMIN = `<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="
 async function go(m){$('#e').textContent='';let r;try{r=await(await fetch('/admin/api',{method:'POST',headers:{authorization:'Bearer '+encodeURIComponent(key)},body:JSON.stringify(m||{})})).json()}catch{$('#e').textContent='Нет связи с сервером';return}if(r.err){$('#e').textContent=E[r.err]||r.err;return}$('#f').hidden=true;draw(r)}
 const el=(t,s,c)=>{const e=document.createElement(t);e.textContent=s;if(c)e.className=c;return e},bt=(s,m,c)=>{const b=el('button',s,c);b.onclick=()=>go(m);return b};
 function draw(r){const o=$('#o');o.textContent='';o.append(el('h2','Новые жалобы: '+r.rep.length));for(const x of r.rep){const d=el('div','','c');d.append(el('b',x.n+' — '+(W[x.why]||'?')),el('p',''));for(const l of JSON.parse(x.log))d.append(el('p','«'+l+'»'));d.append(el('small',new Date(x.t).toLocaleString('ru')),document.createElement('br'));if(/^[a-z0-9]{10,16}$/.test(x.u))d.append(bt('Забанить',{do:'ban',u:x.u,n:x.n},'r'));d.append(bt('Закрыть жалобу',{do:'done',i:x.i}));o.append(d)}o.append(el('h2','Забанены: '+r.ban.length));for(const x of r.ban){const d=el('div','','c');d.append(el('b',x.n),document.createElement('br'),bt('Снять бан',{do:'unban',u:x.u}));o.append(d)}}
-$('#f').onsubmit=e=>{e.preventDefault();key=$('#p').value;go()}</script></html>`;
+$('#f').onsubmit=e=>{e.preventDefault();key=$('#p').value.trim();go()}</script></html>`;
