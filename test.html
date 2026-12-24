@@ -3,6 +3,6 @@
 <script src="peerjs.min.js"></script><script src="net.js?v=8"></script><script>
 (async()=>{const r=await claude.use('room'),$=i=>document.getElementById(i);let n=0,got=new Map();const t0=Date.now();
 r.onPeers(c=>{for(const p of c.left)got.delete(p.peer);for(const p of c.joined)if(!p.sameTab&&p.presence.g)got.set(p.peer,Date.now())});
-setInterval(()=>r.presence({g:{pc:'TEST1',t:++n,fill:'x'.repeat(900)}}),100);
+setInterval(()=>r.presence({g:{pc:'T0ST',t:++n,fill:'x'.repeat(900)}}),100);
 setInterval(()=>{const o=$('o');o.textContent='';const add=s=>{const p=document.createElement('p');p.textContent=s;o.append(p)};SRV.relays.forEach((x,i)=>add((SERVER?i?'Запасной ретранслятор '+i:'Сервер игры':'Ретранслятор '+(i+1))+': '+(x.up?'работает':'нет связи'+(x.why?' (код '+x.why+')':''))));const l=[...got].filter(([,t])=>Date.now()-t<3000);$('r').textContent=l.length?l.map(([k])=>'Второй телефон на связи, '+SRV.how(k)).join('. '):'Второй телефон не виден уже '+((Date.now()-t0)/1000|0)+' с'},1000)})();
 </script></body></html>
