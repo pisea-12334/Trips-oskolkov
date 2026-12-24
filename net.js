@@ -1,4 +1,6 @@
-// Связь телефонов без своего сервера. Два пути работают вместе:
+// Свой сервер игры (server/worker.js). Пусто: игра обходится бесплатными путями ниже.
+window.SERVER = window.SERVER ?? '';
+// Связь телефонов. Пути работают вместе, свой сервер всегда первый:
 //  1) напрямую (WebRTC, поиск через бесплатный PeerJS): самый быстрый;
 //  2) через бесплатные публичные ретрансляторы MQTT: работает в любых сетях.
 // Кто с кем не соединился напрямую, автоматически общается через ретранслятор.
@@ -50,7 +52,23 @@
     ping() { if (this.up) this.pkt(0xc0, []); }
     again() { const w = this.ws; this.ws = null; this.up = false; this.sub = null; this.wait = 1500; try { w && w.close(); } catch {} this.open(); }
   }
-  const relays = RELAYS.map(u => new Relay(u));
+  // ---------- свой сервер ----------
+  const uidOf = () => { try { return JSON.parse(localStorage.getItem('tropa.uid')) || ''; } catch { return ''; } };
+  class Own {
+    constructor() { this.up = false; this.url = SERVER; this.wait = 800; this.sub = null; }
+    open() {
+      clearTimeout(this.tm); const c = this.sub; if (!c) return; let ws; try { ws = this.ws = new WebSocket(SERVER.replace(/^http/, 'ws') + '/ws?room=' + c + '&u=' + uidOf()); } catch { return; }
+      ws.onopen = () => { if (this.ws !== ws) return; this.up = true; this.wait = 800; state(); if (mine.g) this.pub({ k: 'g', g: mine.g }); };
+      ws.onmessage = e => { if (e.data === 'pong') return; try { hear(this, TOPIC + c, JSON.parse(e.data)); } catch {} };
+      ws.onclose = e => { if (this.ws !== ws) return; this.up = false; this.why = e.code; state(); if (e.code === 4403) { window.dispatchEvent(new Event('tropa-ban')); return; } if (this.sub) this.tm = setTimeout(() => this.open(), this.wait); this.wait = Math.min(15000, this.wait * 1.7); };
+    }
+    join(c) { if (this.sub === c) return; this.quit(); this.sub = c; this.open(); }
+    quit() { clearTimeout(this.tm); this.sub = null; const w = this.ws; this.ws = null; this.up = false; try { w && w.close(1000); } catch {} }
+    pub(m) { if (!this.up || this.ws.readyState !== 1 || this.ws.bufferedAmount > 40000) return; this.ws.send(JSON.stringify({ f: me, ...m })); }
+    ping() { if (this.up) try { this.ws.send('ping'); } catch {} }
+    again() { const c = this.sub; if (c) { this.quit(); this.wait = 800; this.join(c); } }
+  }
+  const relays = [...(SERVER ? [new Own()] : []), ...RELAYS.map(u => new Relay(u))];
   // один ретранслятор, если через него слышно всех; иначе шлю во все
   function cast(m, all) { const need = [...rel.keys()].filter(i => !live(cons.get(i))), t = Date.now(); const one = !all && need.length && relays.find(r => r.up && need.every(i => t - ((rel.get(i).by || new Map()).get(r) || 0) < 6000)); (one ? [one] : relays).forEach(r => r.pub({ f: me, ...m })); }
   function hear(r, topic, m) {
@@ -152,7 +170,7 @@
   };
   window.SRV = {
     p2p: true, connected: isUp, relays, ready: () => relays.some(r => r.up) || !!anchor,
-    how: id => live(cons.get(id)) ? 'напрямую' : 'через ретранслятор',
+    how: id => live(cons.get(id)) ? 'напрямую' : SERVER && relays[0].up && Date.now() - (((rel.get(id) || {}).by || new Map()).get(relays[0]) || 0) < 6000 ? 'через сервер' : 'через ретранслятор',
     async find(k, say) {
       const my = ++hunt, end = Date.now() + 120000, sleep = t => new Promise(f => setTimeout(f, t)); let full = 0, n = 0; enter(k); onFull = () => { full = 1; };
       while (hunt === my && Date.now() < end) {
@@ -166,6 +184,21 @@
     },
     cancel() { hunt++; if (!mine.g) leave(); }
   };
-  window.claude = { use: async n => n === 'room' ? room : null };
+  // ---------- облачные сохранения и жалобы ----------
+  let db = null, user = null;
+  if (SERVER) {
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', ok = k => /^[A-Z0-9]{20,40}$/.test(k || ''); let key = null; try { key = localStorage.getItem('tropa.key'); } catch {}
+    if (!ok(key)) { key = [...crypto.getRandomValues(new Uint8Array(24))].map(b => A[b % 32]).join(''); try { localStorage.setItem('tropa.key', key); } catch {} }
+    const api = async (method, path, o) => { let r; try { r = await fetch(SERVER + path, { method, headers: { authorization: 'Bearer ' + key }, body: o === undefined ? undefined : JSON.stringify(o) }); } catch { throw { code: 'unavailable' }; } if (!r.ok) throw { code: r.status === 400 ? 'invalid' : 'unavailable' }; return r.json(); };
+    const subs = []; let at = 0;
+    const load = async () => { at = Date.now(); try { const d = await api('GET', '/save'); const s = { docs: Object.entries(d.heroes).map(([id, h]) => ({ id, exists: true, data: () => h })), deleted: d.deleted, metadata: { fromCache: false } }; subs.forEach(f => f(s)); return 1; } catch { setTimeout(load, 20000); } };
+    const last = p => p.split('/').pop();
+    db = { collection: () => ({ onSnapshot: f => { subs.push(f); load(); } }), doc: p => ({ set: h => api('PUT', '/save/' + last(p), h), delete: () => api('DELETE', '/save/' + last(p)) }) };
+    user = { id: async () => 'me' };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && subs.length && Date.now() - at > 60000) load(); });
+    Object.assign(window.SRV, { key, wipe: () => api('DELETE', '/save'), report: r => api('POST', '/report', r),
+      useKey(k) { k = String(k).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!ok(k)) return false; localStorage.setItem('tropa.key', k); location.reload(); return true; } });
+  }
+  window.claude = { use: async n => ({ room, db, user })[n] || null };
   start();
 })();

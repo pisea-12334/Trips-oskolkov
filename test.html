@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Проверка связи</title>
 <style>body{margin:0;padding:24px 18px;background:#0d3a42;color:#eafff6;font:17px/1.5 system-ui,sans-serif}h1{font-size:26px;margin:0 0 12px}p{margin:8px 0}a{color:#ffd76a}b{font-size:19px}</style></head><body><h1>Проверка связи</h1><p>Открой эту страницу на обоих телефонах одновременно и подожди 15 секунд.</p><div id="o"></div><p><b id="r">Ищу второй телефон…</b></p><p><a href="./">Вернуться в игру</a></p>
-<script src="peerjs.min.js"></script><script src="net.js?v=6"></script><script>
+<script src="peerjs.min.js"></script><script src="net.js?v=7"></script><script>
 (async()=>{const r=await claude.use('room'),$=i=>document.getElementById(i);let n=0,got=new Map();const t0=Date.now();
 r.onPeers(c=>{for(const p of c.left)got.delete(p.peer);for(const p of c.joined)if(!p.sameTab&&p.presence.g)got.set(p.peer,Date.now())});
 setInterval(()=>r.presence({g:{pc:'TEST1',t:++n,fill:'x'.repeat(900)}}),100);
